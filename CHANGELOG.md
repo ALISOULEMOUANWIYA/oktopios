@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.22.0] — `Hash.hmacB64url` + base64url sans remplissage (JWT conforme RFC)
+
+### Ajouté / Changé
+- **`Hash.hmacB64url(cle, message, algo?)`** : HMAC des **octets bruts** encodés
+  en base64url **sans remplissage** — exactement la signature attendue d'un JWT
+  HS256 (RFC 7515). Permet au framework de produire des jetons acceptés par
+  jwt.io, PyJWT, jsonwebtoken, etc. (point 5.1 du rapport Oktopios Learn).
+- **`Hash.b64urlEncode`** ne conserve plus le remplissage `=` (base64url
+  canonique, RFC 4648 §5). `Hash.b64urlDecode` recolle le padding au besoin, donc
+  l'aller-retour reste correct.
+
 ## [0.21.0] — do/until, Math.pi, Enum.values, classe abstraite (section 2 suite)
 
 ### Ajouté / Corrigé

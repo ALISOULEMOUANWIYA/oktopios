@@ -548,13 +548,28 @@ def _hash_b64decode(s: str) -> str:
     return _base64.b64decode(str(s).encode("ascii")).decode("utf-8")
 
 def _hash_b64url_encode(s: str) -> str:
-    return _base64.urlsafe_b64encode(str(s).encode("utf-8")).decode("ascii")
+    # base64url SANS remplissage (RFC 4648 §5 / RFC 7515 §2) — c'est la forme
+    # attendue dans les JWT ; `_hash_b64url_decode` recolle le padding au besoin.
+    return _base64.urlsafe_b64encode(str(s).encode("utf-8")).rstrip(b"=").decode("ascii")
 
 def _hash_b64url_decode(s: str) -> str:
     # Ajouter le padding manquant si nécessaire
     data = str(s).encode("ascii")
     data += b"=" * (-len(data) % 4)
     return _base64.urlsafe_b64decode(data).decode("utf-8")
+
+def _hash_hmac_b64url(key, msg, algo="sha256") -> str:
+    """HMAC des octets *bruts* encodés en base64url sans remplissage — la forme
+    exacte de la signature d'un JWT HS256 (RFC 7515). Contrairement à
+    `b64urlEncode(hmac(...))` qui encode la représentation hexadécimale, on
+    encode ici le condensé binaire, donc le jeton est accepté par jwt.io,
+    PyJWT, jsonwebtoken, etc."""
+    raw = _hmac.new(
+        str(key).encode("utf-8"),
+        str(msg).encode("utf-8"),
+        digestmod=_hashlib.new(str(algo)).name,
+    ).digest()
+    return _base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
 
 def _hash_compare(h1: str, h2: str) -> bool:
     """Comparaison en temps constant (résistant aux attaques temporelles)."""
@@ -2624,6 +2639,8 @@ NativeFuncs = {
         # HMAC — code d'authentification de message
         # hmac(key, msg, algo?)  — algo par défaut : "sha256"
         "hmac":     lambda key, msg, algo="sha256": _hash_hmac(key, msg, algo),
+        # HMAC des octets bruts en base64url sans remplissage (signature JWT)
+        "hmacB64url": lambda key, msg, algo="sha256": _hash_hmac_b64url(key, msg, algo),
         # PBKDF2-HMAC-SHA256 — hachage de mot de passe (lent, paramétrable)
         # pbkdf2(password, salt, iterations?)  — défaut : 100000 itérations
         "pbkdf2":   lambda pw, salt, iters=100000: _hash_pbkdf2(pw, salt, iters),

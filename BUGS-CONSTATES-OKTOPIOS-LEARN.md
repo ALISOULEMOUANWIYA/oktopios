@@ -22,7 +22,14 @@
 
 **Corrigé dans `oktopios` 0.21.0** : 2.1 `do { } until (cond)`, 2.9 `Math.pi`/`e`/`tau`/`inf`, 2.11 `__matches__` sans `else` (message clair, plus de blocage), 2.12 `Enum.values()`/`names()`, 2.14 message « classe abstraite non instanciable ».
 
-Reste à traiter : **2.3/2.4** (switch multi-valeurs et `case x:`), **2.13** (module `matrix` vs README) ; section 3 (stdlib), 4 (ORM bool), 5 (JWT RFC), 6 (publication PyPI).
+**Corrigé dans `oktopios-orm` 0.8.0** : 4.1 (booléens relus comme `true`/`false`).
+
+**Corrigé dans `oktopios` 0.22.0 + `oktopios-framework` 0.19.0** : 5.1 (JWT
+conforme RFC 7515/7519 — signature `base64url(octets bruts HMAC)` via
+`Hash.hmacB64url`, base64url sans remplissage, claim `exp` vérifié ; jetons
+acceptés par jwt.io / PyJWT).
+
+Reste à traiter : **2.3/2.4** (switch multi-valeurs et `case x:`), **2.13** (module `matrix` vs README) ; section 3 (stdlib), 6 (publication PyPI).
 
 ---
 
