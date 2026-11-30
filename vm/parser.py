@@ -858,13 +858,39 @@ class Parser:
         return expr
 
     def parse_ternary(self):
-        expr = self.parse_equality()
+        expr = self.parse_or()
         if self.match(TokenType.QUESTION):
             then_expr = self.expression()
             self.consume(TokenType.COLON, Fore.CYAN +"':' attendu dans l'expression ternaire"+ Style.RESET_ALL)
             else_expr = self.expression()
             return TernaryExpr(expr, then_expr, else_expr)
         return expr
+
+    # --- Opérateurs logiques (précédence : or < and < not < comparaison) ---
+    def parse_or(self):
+        expr = self.parse_and()
+        while self.match(TokenType.OR):
+            operator = self.previous()
+            right = self.parse_and()
+            expr = BinaryOp(left=expr, operator=operator, right=right)
+        return expr
+
+    def parse_and(self):
+        expr = self.parse_logical_not()
+        while self.match(TokenType.AND):
+            operator = self.previous()
+            right = self.parse_logical_not()
+            expr = BinaryOp(left=expr, operator=operator, right=right)
+        return expr
+
+    def parse_logical_not(self):
+        # `not` en préfixe (négation logique). Les formes infixes `x not in y`,
+        # `x not is_empty`… restent gérées dans parse_comparison (x précède not).
+        if self.check(TokenType.NOT):
+            operator = self.advance()
+            operand = self.parse_logical_not()
+            return UnaryExpr(operator=operator, operand=operand)
+        return self.parse_equality()
 
     def parse_equality(self):
         expr = self.parse_comparison()
@@ -978,7 +1004,7 @@ class Parser:
             return MatchesDbExpr(expr, db_name_token.value, motif, threshold=threshold_expr,
                                   autocreate=autocreate_category, verb=verb, set_clause=set_clause)
 
-        # opérateurs classiques
+        # opérateurs classiques (OR est géré au niveau parse_or, pas ici)
         while self.match(
                 TokenType.GT,
                 TokenType.GE,
@@ -986,8 +1012,7 @@ class Parser:
                 TokenType.LE,
                 TokenType.EQEQ,
                 TokenType.NE,
-                TokenType.IS_LIKE,
-                TokenType.OR
+                TokenType.IS_LIKE
         ):
             operator = self.previous()
             right = self.parse_term()
@@ -1263,7 +1288,7 @@ class Parser:
             return self.lambda_expr()
         elif self.match(TokenType.THIS):
             if not self.in_object_context:
-                self.error(self.peek(), "Mot-clé 'thi' utilisé en dehors d'une classe")
+                self.error(self.peek(), "Mot-clé 'this' utilisé en dehors d'une classe")
             expr = ThisExpr(self.previous())
             # 🔹 retourner l'expression complète après toutes les cascade
             return expr
@@ -1761,13 +1786,13 @@ class Parser:
 
         body = self.block()  # Liste de statements
 
-        if increment:
-            body.append(ExpressionStmt(increment))
-
         if not condition:
             condition = Literal(True)
 
-        loop = WhileStmt(condition, body)
+        # L'incrément est séparé du corps (ForCStmt) : il s'exécute à chaque
+        # tour même après un `continue` (sinon : boucle infinie).
+        increment_stmt = ExpressionStmt(increment) if increment else None
+        loop = ForCStmt(condition, increment_stmt, body)
 
         if initializer:
             return BlockStmt([initializer, loop])

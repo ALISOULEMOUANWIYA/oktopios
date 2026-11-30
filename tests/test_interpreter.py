@@ -868,6 +868,53 @@ def test_server_route_matching():
 
 
 
+def test_logical_and_or_not(capsys):
+    # Régression (0.19.0) : opérateurs logiques dans les expressions et conditions.
+    assert out('var a = 5\nif (a > 2 and a < 10) { print("ok") }', capsys) == "ok"
+    assert out('var a = 15\nprint(a > 20 or a > 10)', capsys) == "true"
+    assert out('var a = 5\nif (not a > 7) { print("n") }', capsys) == "n"
+    # précédence : (true and false) or true
+    assert out('print(true and false or true)', capsys) == "true"
+    # court-circuit : le côté droit n'est pas évalué si le gauche est faux
+    assert out('var x = null\nif (x != null and x > 5) { print("NON") }\nprint("safe")', capsys) == "safe"
+
+
+def test_return_map_literal(capsys):
+    # Régression (0.19.0) : `return { ... }` (DictLiteral hérite de dict, falsy).
+    assert out('fun f(): any { return { "a": 1 } }\nprint(f())', capsys) == "{'a': 1}"
+    assert out('fun h(): any { return { "n": "Awa" } }\nvar r = h()\nprint(r["n"])', capsys) == "Awa"
+
+
+def test_return_container_type_equivalence(capsys):
+    # map ≡ dict, et list ≡ « T[] » en type de retour.
+    assert out('fun d(): dict { return { "k": 1 } }\nprint(d())', capsys) == "{'k': 1}"
+    assert out('fun f(): int[] { return [1, 2] }\nprint(f())', capsys) == "[1, 2]"
+
+
+def test_continue_in_c_style_for(capsys):
+    # Régression (0.19.0) : `continue` dans for(init;cond;inc) exécute quand même
+    # l'incrément (plus de boucle infinie).
+    code = (
+        "for (var i: int = 0; i < 5; i += 1) {\n"
+        "    if (i == 2) { continue }\n"
+        "    print(i)\n"
+        "}\n"
+    )
+    assert out(code, capsys) == "0\n1\n3\n4"
+
+
+def test_fstring_this_in_method(capsys):
+    # Régression (0.19.0) : f"{this.champ}" dans une méthode.
+    code = (
+        "class C {\n"
+        '    var nom: string = "Awa"\n'
+        '    fun f(): string { return f"nom={this.nom}" }\n'
+        "}\n"
+        "print(new C().f())\n"
+    )
+    assert out(code, capsys) == "nom=Awa"
+
+
 def test_hash_pbkdf2(capsys):
     # Nouveau (0.18.0) : Hash.pbkdf2 pour le hachage de mot de passe
     # (déterministe par (mot de passe, sel), sensible aux deux).

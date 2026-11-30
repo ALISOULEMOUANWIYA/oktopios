@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.19.0] — Corrections de syntaxe de base (rapport Oktopios Learn)
+
+### Corrigé
+- **Opérateurs logiques `and` / `or` / `not`** utilisables dans toute expression
+  et condition : ajout des niveaux de précédence `or < and < not < comparaison`
+  (parseur) et évaluation à court-circuit de `and` + `not` unaire (interpréteur).
+  `a > 2 and a < 10`, `x or y`, `not a > 7` fonctionnent enfin.
+- **`return { ... }`** (littéral de map) renvoyait `null` : `DictLiteral` hérite
+  de `dict` et était « falsy » ; on teste désormais `is not None`.
+- **Types de retour conteneurs** : `map` ≡ `dict`, et `list` ≡ `array` ≡ `T[]`
+  (`int[]`, `string[]`…) acceptés.
+- **`continue` dans un `for (init; cond; incrément)`** : l'incrément s'exécute
+  désormais à chaque tour (nouveau nœud `ForCStmt`) — plus de boucle infinie.
+- **`f"{this.champ}"`** dans une méthode : le parseur d'interpolation autorise
+  `this` (validation « hors instance » reportée à l'exécution) ; coquille `thi`
+  → `this` corrigée.
+
+---
+
 ## [0.18.0] — `Hash.pbkdf2` (hachage de mot de passe)
 
 ### Ajouté

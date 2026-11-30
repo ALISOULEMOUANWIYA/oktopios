@@ -625,6 +625,19 @@ class ForEachStmt(Stmt):
         self.body = body
 
 
+class ForCStmt(Stmt):
+    """Boucle for de style C : for (init; cond; increment) { body }.
+    L'incrément est séparé du corps pour qu'il s'exécute à chaque tour, même
+    après un `continue`."""
+    def __init__(self, condition, increment, body):
+        self.condition = condition      # Expression
+        self.increment = increment      # Statement (peut être None)
+        self.body = body                # Liste de statements
+
+    def __repr__(self):
+        return f"ForCStmt(condition={self.condition}, increment={self.increment})"
+
+
 @dataclass
 class RangeExpr(Expr):
     from . token_type import TokenType

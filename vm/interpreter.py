@@ -1141,6 +1141,23 @@ class Interpreter:
                 except ContinueException:
                     continue
             return None
+        elif isinstance(stmt, ForCStmt):
+            # for (init; cond; increment) : l'incrément s'exécute à chaque tour,
+            # y compris après un `continue` (contrairement à while).
+            while self.evaluate(stmt.condition):
+                rompu = False
+                try:
+                    for s in stmt.body:
+                        self.execute(s)
+                except BreakException:
+                    rompu = True
+                except ContinueException:
+                    pass
+                if rompu:
+                    break
+                if stmt.increment is not None:
+                    self.execute(stmt.increment)
+            return None
         elif isinstance(stmt, BlockStmt):
             previous = self.env
             self.env = Environment(enclosing=previous)
@@ -1219,8 +1236,9 @@ class Interpreter:
             self.env.define(stmt.name, value=func, arity=len(stmt.params))
             return None
         elif isinstance(stmt, ReturnStmt):
-            #print(stmt.value)
-            value = self.evaluate(stmt.value) if stmt.value else None
+            # `is not None` et non une vérité : un DictLiteral hérite de dict et
+            # un map littéral est « falsy » tant que sa base dict est vide.
+            value = self.evaluate(stmt.value) if stmt.value is not None else None
             raise ReturnValue(value)
         elif isinstance(stmt, ForEachStmt):
             iterable = self.evaluate(stmt.iterable_expr)
@@ -1376,6 +1394,8 @@ class Interpreter:
                 return -operand
             elif expr.operator.type == TokenType.PLUS:
                 return +operand
+            elif expr.operator.type == TokenType.NOT:
+                return not self.is_truthy(operand)
             else:
                 raise Exception(Fore.CYAN + f"[Erreur] Opérateur unaire non supporté : {expr.operator.value}"+ Style.RESET_ALL)
         elif isinstance(expr, TernaryExpr):
@@ -3055,8 +3075,12 @@ class Interpreter:
             self.modules_loaded_alias[module_name] = alias
 
     def parse_inline_expression(self, expr_text: str):
-        lexer = tokenize(expr_text)
+        lexer = list(tokenize(expr_text))
         parser = Parser(lexer)
+        # Une f-string peut référencer `this` (ex. f"{this.nom}" dans une
+        # méthode) : on autorise le parsing de `this` ; la validation « hors
+        # instance » est faite à l'exécution (évaluation de ThisExpr).
+        parser.in_object_context = True
         for i in self.modules_loaded:
             parser.modules_loaded.add(i)
         for al in self.modules_loaded_alias:
@@ -3128,13 +3152,21 @@ class Interpreter:
         return isinstance(obj, (UserFunction, LambdaFunction)) or callable(obj)
 
     def evaluate_binary_op(self, expr):
-        left = self.evaluate_in_expr_context(expr.left)
-        right = self.evaluate_in_expr_context(expr.right)
-
         if expr.operator == TokenType.NOT_LIKE or expr.operator == TokenType.NOT_IN :
             op_type = expr.operator
         else:
             op_type = expr.operator.type
+
+        # Opérateurs logiques à court-circuit (le côté droit n'est évalué que si
+        # nécessaire : permet x != null and x.champ sans erreur).
+        if op_type == TokenType.AND:
+            left = self.evaluate_in_expr_context(expr.left)
+            if not self.is_truthy(left):
+                return False
+            return self.is_truthy(self.evaluate_in_expr_context(expr.right))
+
+        left = self.evaluate_in_expr_context(expr.left)
+        right = self.evaluate_in_expr_context(expr.right)
 
         #print("debug : evaluate_binary_op = ", op_type, TokenType.IS_LIKE)
 
@@ -3739,6 +3771,9 @@ class Interpreter:
                         elif declared_return_type in (None, "any", "object"):
                             # type de retour absent ou joker (any/object) : accepte toute valeur
                             pass
+                        elif self._types_equivalents(declared_return_type, actual_return_type):
+                            # map/dict, list/array et les types liste « T[] » sont équivalents
+                            pass
                         else:
                             raise Exception(
                                 Fore.CYAN + "[" + Style.RESET_ALL +
@@ -3828,6 +3863,17 @@ class Interpreter:
         #name = func_call.name
         args = [self.evaluate(arg) for arg in func_call.arguments]
         return args[0]
+
+    def _types_equivalents(self, declared, actual):
+        """Équivalences de types conteneurs pour la vérification de retour :
+        map ≡ dict, et list ≡ array ≡ « T[] » (int[], string[]…)."""
+        maps = {"map", "dict"}
+        lists = {"list", "array"}
+        if declared in maps and actual in maps:
+            return True
+        d_list = declared in lists or (isinstance(declared, str) and declared.endswith("[]"))
+        a_list = actual in lists or (isinstance(actual, str) and actual.endswith("[]"))
+        return bool(d_list and a_list)
 
     def execute_block(self, statements, environment):
         previous = self.env
