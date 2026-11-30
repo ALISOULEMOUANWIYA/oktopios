@@ -868,6 +868,31 @@ def test_server_route_matching():
 
 
 
+def test_string_escapes_and_block_comments(capsys):
+    # Régression (0.20.0) : échappements dans les chaînes et commentaires /* */.
+    assert out(r'print("a \" b")', capsys) == 'a " b'
+    assert out('/* bloc\n multi */\nprint("apres")', capsys) == "apres"
+    assert out('var x = 5 /* inline */\nprint(x)', capsys) == "5"
+
+
+def test_char_literal(capsys):
+    assert out("var c: char = 'a'\nprint(c)", capsys) == "a"
+
+
+def test_string_indexing(capsys):
+    assert out('var s = "Oktopios"\nprint(s[0])\nprint(s[1])', capsys) == "O\nk"
+
+
+def test_global_len_range_type(capsys):
+    assert out('print(len([1,2,3]))', capsys) == "3"
+    assert out('print(len("abc"))', capsys) == "3"
+    assert out('var r = ""\nfor (i in range(3)) { r = r + i }\nprint(r)', capsys) == "012"
+    assert out('print(range(2, 5))', capsys) == "[2, 3, 4]"
+    assert out('print(type(5))', capsys) == "int"
+    assert out('print(type("x"))', capsys) == "string"
+    assert out('print(type([1]))', capsys) == "list"
+
+
 def test_logical_and_or_not(capsys):
     # Régression (0.19.0) : opérateurs logiques dans les expressions et conditions.
     assert out('var a = 5\nif (a > 2 and a < 10) { print("ok") }', capsys) == "ok"

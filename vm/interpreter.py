@@ -1855,6 +1855,11 @@ class Interpreter:
                 if not isinstance(index, int):
                     raise Exception("[Erreur] L'index d'une liste doit être un entier")
                 valeur = container[index]
+            elif isinstance(container, str):
+                # indexation de chaîne : s[0] -> caractère
+                if not isinstance(index, int):
+                    raise Exception("[Erreur] L'index d'une chaîne doit être un entier")
+                valeur = container[index]
             else:
                 raise Exception(f"[Erreur] Type non indexable : {type(container).__name__}")
             return valeur
@@ -3794,6 +3799,25 @@ class Interpreter:
                 return func(*args)
 
             raise Exception(Fore.CYAN + f"[Erreur] '{name}' n'est pas une fonction." + Style.RESET_ALL)
+
+        # Fonctions globales usuelles (alias pratiques des namespaces).
+        if name == "len":
+            if not args:
+                raise Exception(Fore.CYAN + "[Erreur] len() attend un argument" + Style.RESET_ALL)
+            return len(args[0])
+        if name == "type":
+            return self.get_type_name(args[0]) if args else None
+        if name == "range":
+            bornes = [int(a) for a in args]
+            if len(bornes) == 1:
+                seq = range(0, bornes[0])
+            elif len(bornes) == 2:
+                seq = range(bornes[0], bornes[1])
+            elif len(bornes) == 3:
+                seq = range(bornes[0], bornes[1], bornes[2])
+            else:
+                raise Exception(Fore.CYAN + "[Erreur] range() attend 1 à 3 arguments" + Style.RESET_ALL)
+            return OktopiosList(list(seq))
 
         raise Exception(Fore.CYAN + f"[Erreur] Fonction inconnue : {name}" + did_you_mean(name, self._name_candidates() + list(_LEXER_KEYWORDS.keys())) + Style.RESET_ALL)
 

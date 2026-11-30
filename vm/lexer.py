@@ -153,10 +153,11 @@ KEYWORDS = {
 TOK_REGEX = re.compile(r'''
     (?P<NEWLINE>\n)
   | (?P<SKIP>[ \t]+)
+  | (?P<BLOCKCOMMENT>/\*[\s\S]*?\*/)
   | (?P<COMMENT>//.*)
   | (?P<NUMBER>\d+(\.\d+)?)
-  | (?P<STRING>"[^"]*")
-  | (?P<CHAR>'[^']*')
+  | (?P<STRING>"(?:\\.|[^"\\])*")
+  | (?P<CHAR>'(?:\\.|[^'\\])*')
   | (?P<ID>[a-zA-Z_][a-zA-Z_0-9]*)
   | (?P<AT>@)
   | (?P<QUESTION>\?)
@@ -266,6 +267,13 @@ def tokenize(code):
         if kind == "NEWLINE":
             line_num += 1
             line_start = match.end()
+        elif kind == "BLOCKCOMMENT":
+            # Commentaire /* ... */ : peut couvrir plusieurs lignes.
+            sauts = value.count("\n")
+            if sauts:
+                line_num += sauts
+                line_start = match.start() + value.rfind("\n") + 1
+            continue
         elif kind in ("SKIP" ,"COMMENT"):
             continue
         elif kind == "ID" and value in KEYWORDS:
@@ -293,6 +301,15 @@ def tokenize(code):
                 # d'échappement unicode \\UXXXXXXXX invalide. Plutôt que de
                 # planter, on garde la chaîne telle quelle (backslashes
                 # littéraux).
+                value = raw
+            raw_tokens.append(Token(TokenType.STR, value, line_num, column))
+        elif kind == "CHAR":
+            # Littéral caractère 'a' : traité comme une chaîne (type `char` ≡
+            # `string`), avec les mêmes séquences d'échappement.
+            raw = value[1:-1]
+            try:
+                value = raw.encode("utf-8").decode("unicode_escape").encode("latin-1").decode("utf-8")
+            except (UnicodeDecodeError, UnicodeEncodeError):
                 value = raw
             raw_tokens.append(Token(TokenType.STR, value, line_num, column))
         elif kind in TokenType.__members__:

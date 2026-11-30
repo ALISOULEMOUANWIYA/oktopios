@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.20.0] — Constructions manquantes (rapport Oktopios Learn, section 2)
+
+### Ajouté / Corrigé
+- **Séquences d'échappement** dans les chaînes : `"a \" b"`, `\n`, `\t`… (le
+  lexer s'arrêtait au premier `"`).
+- **Commentaires multi-lignes** `/* ... */` (y compris en milieu de ligne).
+- **Littéral caractère** `'a'` (type `char`, traité comme une chaîne d'un
+  caractère).
+- **Indexation des chaînes** : `s[0]` renvoie le caractère.
+- **Fonctions globales** `len(x)`, `range(n[, fin[, pas]])`, `type(x)` (alias des
+  namespaces `Size_STR`/`Size_T`/`Type`).
+- Types de retour conteneurs `int[]`/`string[]` (déjà en 0.19.0).
+
+---
+
 ## [0.19.0] — Corrections de syntaxe de base (rapport Oktopios Learn)
 
 ### Corrigé

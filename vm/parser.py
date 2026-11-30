@@ -4,7 +4,7 @@ from . ast_nodes import *
 from  colorama import Fore, Style
 from . parse_error import ParseError
 from . symbole_table import SymbolTable
-from . lexer import KEYWORDS as _KEYWORDS
+from . lexer import KEYWORDS as _KEYWORDS, TYPE_ALIASES as _TYPE_ALIASES
 
 # Types de tokens correspondant à des mots réservés. On les autorise comme
 # NOMS (membres après '.', méthodes, champs, paramètres) via consume_name(),
@@ -126,6 +126,7 @@ class Parser:
 
         # Vérification de cohérence
         if type_ is not None and isinstance(value, Literal):
+            type_ = _TYPE_ALIASES.get(type_, type_)   # char -> string, etc.
             val_type = type(value.value).__name__
             if type_ == "string":
                 val_type = "string"
