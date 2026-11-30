@@ -1141,6 +1141,23 @@ class Interpreter:
                 except ContinueException:
                     continue
             return None
+        elif isinstance(stmt, DoUntilStmt):
+            # Exécute le corps au moins une fois, puis répète tant que la
+            # condition reste fausse (until = « jusqu'à ce que »).
+            while True:
+                rompu = False
+                try:
+                    for s in stmt.body:
+                        self.execute(s)
+                except BreakException:
+                    rompu = True
+                except ContinueException:
+                    pass
+                if rompu:
+                    break
+                if self.is_truthy(self.evaluate(stmt.condition)):
+                    break
+            return None
         elif isinstance(stmt, ForCStmt):
             # for (init; cond; increment) : l'incrément s'exécute à chaque tour,
             # y compris après un `continue` (contrairement à while).
@@ -1603,6 +1620,8 @@ class Interpreter:
         elif isinstance(expr, NewInstanceExpr):
             class_decl = self.classes.get(expr.class_name)
             if not class_decl:
+                if expr.class_name in self.abstract_classes:
+                    raise Exception(Fore.CYAN + f"[Erreur] La classe '{expr.class_name}' est abstraite : elle ne peut pas etre instanciee avec 'new'. Creez une sous-classe concrete." + Style.RESET_ALL)
                 raise Exception(f"[Erreur] Classe '{expr.class_name}' introuvable")
 
             # Évaluer les arguments avant l'instanciation
@@ -1685,6 +1704,13 @@ class Interpreter:
         elif isinstance(expr, AttributeAccess):
             #print("Debug intepreter AttributeAccess :", expr.name)
             #print("Debug intepreter AttributeAccess :", expr.obj_expr)
+            # Constante d'un namespace natif : Math.pi, Math.e, Math.tau… (accès
+            # sans parenthèses à une valeur non-appelable du namespace).
+            if isinstance(expr.obj_expr, Variable):
+                ns = self.native_funcs.get(expr.obj_expr.name)
+                if isinstance(ns, dict) and expr.name in ns and not callable(ns[expr.name]):
+                    return ns[expr.name]
+
             obj = self.evaluate(expr.obj_expr)
 
             # --- CAS INSTANCE D'ENUM (ex: Level.MEDIUM) ---
@@ -1798,6 +1824,11 @@ class Interpreter:
             elif isinstance(obj, OktopiosList):
                 args = [self.evaluate(arg) for arg in expr.arguments]
                 return obj.callMethod(expr.method, args)
+            elif isinstance(obj, RuntimeEnum):
+                # Méthodes intégrées d'un enum : values() / names().
+                if expr.method in ("values", "names"):
+                    return OktopiosList(list(obj.values.keys()))
+                raise Exception(Fore.CYAN + f"[Erreur] Méthode inconnue sur l'enum '{obj.name}' : {expr.method}. Disponibles : values(), names()." + Style.RESET_ALL)
             elif isinstance(obj, (str, int, float, list, dict, tuple)):
                 # Méthodes natives Python (ex: "texte".upper(), maListe.append(x))
                 # pour les valeurs qui ne passent pas par OktopiosMap/OktopiosList.

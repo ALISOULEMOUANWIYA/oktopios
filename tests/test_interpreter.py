@@ -868,6 +868,32 @@ def test_server_route_matching():
 
 
 
+def test_do_until(capsys):
+    # Régression (0.21.0) : do { } until (cond) — au moins une fois, répète tant
+    # que la condition est fausse.
+    assert out('var i = 0\nvar r = ""\ndo { r = r + i\n i = i + 1 } until (i >= 3)\nprint(r)', capsys) == "012"
+    assert out('var i = 10\nvar n = 0\ndo { n = n + 1 } until (i < 20)\nprint(n)', capsys) == "1"
+
+
+def test_math_constants(capsys):
+    assert out('inject Math\nprint(Math.pi > 3.14 and Math.pi < 3.15)', capsys) == "true"
+    assert out('inject Math\nprint(Math.sqrt(9))', capsys) == "3.0"
+
+
+def test_enum_values(capsys):
+    assert out('enum Jour { LUNDI, MARDI }\nprint(Jour.values())', capsys) == "['LUNDI', 'MARDI']"
+
+
+def test_abstract_class_message():
+    from vm.lexer import tokenize as _tk
+    from vm.parser import Parser as _P
+    from vm.interpreter import Interpreter as _I
+    import pytest as _pt
+    with _pt.raises(Exception) as exc:
+        _I().interpret(_P(list(_tk('abstract class Forme { }\nvar f = new Forme()'))).parse())
+    assert "abstraite" in str(exc.value)
+
+
 def test_in_and_not_in(capsys):
     # Régression (0.20.1) : `in` et `not in` dans conditions et affectations.
     assert out('var l = [1,2,3]\nif (2 in l) { print("oui") }', capsys) == "oui"

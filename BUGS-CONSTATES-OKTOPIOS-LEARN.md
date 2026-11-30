@@ -18,7 +18,11 @@
 - [x] **1.4** `continue` dans `for (init; cond; inc)` : l'incrément s'exécute (nœud `ForCStmt`), plus de boucle infinie.
 - [x] **1.5** `f"{this.champ}"` en méthode : fonctionne (coquille `thi`→`this` corrigée).
 
-Reste à traiter : section 2 (sauf 2.6), section 3 (stdlib), 4 (ORM bool), 5 (JWT RFC), 6 (publication PyPI).
+**Corrigé dans `oktopios` 0.20.0** : 2.2 `/* */`, 2.5 `char` `'a'`, 2.6 types retour `int[]`, 2.7 `s[0]`, 2.8 `len`/`range`/`type`, 2.10 échappements `\"`/`\n`.
+
+**Corrigé dans `oktopios` 0.21.0** : 2.1 `do { } until (cond)`, 2.9 `Math.pi`/`e`/`tau`/`inf`, 2.11 `__matches__` sans `else` (message clair, plus de blocage), 2.12 `Enum.values()`/`names()`, 2.14 message « classe abstraite non instanciable ».
+
+Reste à traiter : **2.3/2.4** (switch multi-valeurs et `case x:`), **2.13** (module `matrix` vs README) ; section 3 (stdlib), 4 (ORM bool), 5 (JWT RFC), 6 (publication PyPI).
 
 ---
 

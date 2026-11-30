@@ -625,6 +625,17 @@ class ForEachStmt(Stmt):
         self.body = body
 
 
+class DoUntilStmt(Stmt):
+    """do { body } until (cond) : exécute le corps au moins une fois, puis
+    répète tant que la condition est fausse."""
+    def __init__(self, condition, body):
+        self.condition = condition
+        self.body = body
+
+    def __repr__(self):
+        return f"DoUntilStmt(condition={self.condition})"
+
+
 class ForCStmt(Stmt):
     """Boucle for de style C : for (init; cond; increment) { body }.
     L'incrément est séparé du corps pour qu'il s'exécute à chaque tour, même

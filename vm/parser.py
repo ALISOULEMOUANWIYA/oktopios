@@ -558,6 +558,8 @@ class Parser:
             return self.switch_statement()
         elif self.check(TokenType.WHILE):
             return self.while_statement()
+        elif self.check(TokenType.DO):
+            return self.do_until_stmt()
         elif self.check(TokenType.FOR):
             return self.for_stmt()
         elif self.check(TokenType.LOOP) or self.check(TokenType.FILTER_LOOP) or self.check(
@@ -1064,7 +1066,7 @@ class Parser:
         self.consume(TokenType.RBRACE, "Oups '}' apres match block")
 
         if else_branch is None:
-            self.error(self.peek(), "Match expression must have an else branch.")
+            self.error(self.peek(), "Une expression __matches__ doit se terminer par une branche 'else => ...' (pour couvrir les cas non listes).")
 
         return MatchExpr(value, cases, else_branch)
 
@@ -1726,6 +1728,18 @@ class Parser:
 
         self.consume(TokenType.RBRACE, Fore.CYAN +"'}' attendu à la fin du switch"+ Style.RESET_ALL)
         return SwitchStmt(expression=expr, cases=cases, default_block=default_block)
+
+    def do_until_stmt(self):
+        # do { ... } until (cond) : exécute le corps au moins une fois, puis
+        # répète TANT QUE la condition est fausse.
+        self.consume(TokenType.DO, Fore.CYAN + "'do' attendu" + Style.RESET_ALL)
+        self.consume(TokenType.LBRACE, Fore.CYAN + "'{' attendu après 'do'" + Style.RESET_ALL)
+        body = self.block()
+        self.consume(TokenType.UNTIL, Fore.CYAN + "'until' attendu après le bloc 'do'" + Style.RESET_ALL)
+        self.consume(TokenType.LPAREN, Fore.CYAN + "'(' attendu après 'until'" + Style.RESET_ALL)
+        condition = self.expression()
+        self.consume(TokenType.RPAREN, Fore.CYAN + "')' attendu après la condition" + Style.RESET_ALL)
+        return DoUntilStmt(condition, body)
 
     def while_statement(self):
         self.consume(TokenType.WHILE, Fore.CYAN +"'while' attendu"+ Style.RESET_ALL)

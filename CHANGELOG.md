@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.21.0] — do/until, Math.pi, Enum.values, classe abstraite (section 2 suite)
+
+### Ajouté / Corrigé
+- **`do { ... } until (cond)`** : boucle exécutée au moins une fois, répétée tant
+  que la condition est fausse (`break`/`continue` gérés).
+- **Constantes de namespace** : `Math.pi`, `Math.e`, `Math.tau`, `Math.inf`
+  (accès sans parenthèses à une valeur d'un namespace natif).
+- **`Enum.values()`** (et `names()`) : liste les membres d'un `enum`.
+- **`new` sur une classe `abstract`** : message clair « classe abstraite, non
+  instanciable » au lieu de « classe introuvable ».
+- **`__matches__` sans `else`** : message clair, et **plus aucun blocage**
+  (point 2.11 — vérifié sur motifs `in`/`matches`).
+
+---
+
 ## [0.20.1] — `not in` dans les expressions générales
 
 ### Corrigé
