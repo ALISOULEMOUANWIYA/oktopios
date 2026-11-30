@@ -13,7 +13,7 @@
 
 **Corrigé dans `oktopios` 0.19.0** (voir CHANGELOG) :
 - [x] **1.1** `and` / `or` / `not` dans les expressions et conditions (précédence + court-circuit + `not` unaire).
-- [x] **1.2** `in` / `not in` : fonctionne (vérifié ; `2 in l` et `not in` OK dans conditions et expressions).
+- [x] **1.2** `in` / `not in` : corrigé en **0.20.1** — `not in` est désormais géré au même niveau que `in` dans `parse_equality` (opérateur `NOT_IN`), dans les conditions et les affectations. (`in` fonctionnait déjà.)
 - [x] **1.3** `return { ... }` (map) renvoie bien le map ; types de retour `dict`/`map`, `list`/`array`/`T[]` acceptés (couvre aussi **2.6**).
 - [x] **1.4** `continue` dans `for (init; cond; inc)` : l'incrément s'exécute (nœud `ForCStmt`), plus de boucle infinie.
 - [x] **1.5** `f"{this.champ}"` en méthode : fonctionne (coquille `thi`→`this` corrigée).

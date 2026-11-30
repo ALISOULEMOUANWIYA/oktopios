@@ -868,6 +868,14 @@ def test_server_route_matching():
 
 
 
+def test_in_and_not_in(capsys):
+    # Régression (0.20.1) : `in` et `not in` dans conditions et affectations.
+    assert out('var l = [1,2,3]\nif (2 in l) { print("oui") }', capsys) == "oui"
+    assert out('var l = [1,2,3]\nif (5 not in l) { print("non") }', capsys) == "non"
+    assert out('var l = [1,2,3]\nvar x = 5 not in l\nprint(x)', capsys) == "true"
+    assert out('var l = [1,2,3]\nprint(2 not in l)', capsys) == "false"
+
+
 def test_string_escapes_and_block_comments(capsys):
     # Régression (0.20.0) : échappements dans les chaînes et commentaires /* */.
     assert out(r'print("a \" b")', capsys) == 'a " b'

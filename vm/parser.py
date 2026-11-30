@@ -901,11 +901,18 @@ class Parser:
         #        right = self.parse_term()
         #        return BinaryOp(expr, operator, right)
 
-        while self.match(TokenType.IN):
-            operator = self.previous()
-            expr = self.value_matche_variable if self.value_matche_variable != None else expr
+        while self.check(TokenType.IN) or self.check(TokenType.NOT_IN):
+            if self.match(TokenType.NOT_IN):
+                # Le lexer fusionne `not in` en un seul jeton NOT_IN ; on utilise
+                # le TokenType directement (comme dans le pattern matching) pour
+                # que l'interpréteur l'évalue en `not (a in b)`.
+                operator = TokenType.NOT_IN
+            else:
+                self.match(TokenType.IN)
+                operator = self.previous()
+            gauche = self.value_matche_variable if self.value_matche_variable != None else expr
             right = self.parse_comparison()
-            expr = BinaryOp(left=expr, operator=operator, right=right)
+            expr = BinaryOp(left=gauche, operator=operator, right=right)
         return expr
 
     def parse_comparison(self):

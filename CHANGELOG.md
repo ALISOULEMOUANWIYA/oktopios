@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.20.1] — `not in` dans les expressions générales
+
+### Corrigé
+- **`x not in liste`** fonctionne désormais partout (conditions et affectations),
+  pas seulement dans le pattern matching : `NOT_IN` est géré au même niveau que
+  `in` dans `parse_equality`. Complète le point 1.2 du rapport Oktopios Learn.
+
+---
+
 ## [0.20.0] — Constructions manquantes (rapport Oktopios Learn, section 2)
 
 ### Ajouté / Corrigé

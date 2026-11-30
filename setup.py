@@ -35,7 +35,7 @@ if os.path.exists("README.md"):
 
 setup(
     name="oktopios",
-    version="0.20.0",
+    version="0.20.1",
     description="Oktopios - un langage de programmation moderne, expressif et bio-inspire",
     long_description=long_description,
     long_description_content_type="text/markdown",
