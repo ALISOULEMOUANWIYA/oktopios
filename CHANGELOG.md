@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.24.0] — `switch` multi-valeurs & `case x:`, module `matrix` (section 2 fin)
+
+### Ajouté
+- **`switch` à valeurs multiples** : `case "a", "b", "c" { ... }` — plusieurs
+  valeurs partagent le même bloc (point 2.3).
+- **Syntaxe `case x:` (deux-points)** : `case 1: return "lundi"` sans accolades,
+  le corps va jusqu'au prochain `case`/`default`/`}` (pas de « fall-through ») ;
+  fonctionne aussi pour `default:` (point 2.4). Les formes `case x { }` et
+  `case (x) { }` restent valides.
+- **Module natif `matrix`** (minuscule, conforme au README) : aligne le code et
+  la documentation (point 2.13).
+  - clairsemé : `matrix.new(shape)`, `set`, `get`, `link`, `traverse(coord,
+    "bfs"/"dfs")`, `detectCycle` ;
+  - dense : `matrix.new(shape, true)`, `set`, `get`, `add`, `tensor`,
+    `contract`, `shape`.
+
 ## [0.23.0] — Bibliothèque standard : Csv, String.join, Fmt.plural, Text (section 3)
 
 ### Corrigé

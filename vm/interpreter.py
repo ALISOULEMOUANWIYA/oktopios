@@ -155,6 +155,9 @@ class Interpreter:
             "recall": lambda situation, threshold=1: self.adaptive_recall(situation, threshold),
             "memory": lambda: self.adaptive_memory_list(),
         }
+        # Namespace `matrix` (minuscule, comme dans le README) : matrices
+        # clairsemées (graphes/liens/parcours) et denses (calcul numérique).
+        self.native_funcs["matrix"] = self._build_matrix_namespace()
         self.variables = {}
         self.checkargMeth = {}
         self.fieldsMeth = {}
@@ -3106,6 +3109,39 @@ class Interpreter:
         """
         value = self.eval_in_context(expr, local_vars)
         return bool(value)
+
+    def _build_matrix_namespace(self):
+        """Construit le namespace natif `matrix` documenté dans le README.
+        `matrix.new(shape)` → matrice clairsemée (MatrixObject : set/get/link/
+        traverse) ; `matrix.new(shape, true)` → matrice dense (Matrix :
+        set/get + add/tensor/contract)."""
+        from . matrix import Matrix as _MatrixDense
+        from . native_advanced_collections import MatrixObject as _MatrixSparse
+
+        def _coord(c):
+            return [int(x) for x in c]
+
+        def _new(shape, dense=False):
+            shp = [int(x) for x in shape]
+            return _MatrixDense(shp, True) if dense else _MatrixSparse(shp, False)
+
+        def _traverse(m, start, strategy="dfs"):
+            nodes = m.traverse(_coord(start), strategy)
+            # On renvoie la liste des coordonnées visitées (lisible côté Oktopios).
+            return OktopiosList([OktopiosList(list(n.coords)) for n in nodes])
+
+        return {
+            "new":       _new,
+            "set":       lambda m, coord, value: m.set(_coord(coord), value),
+            "get":       lambda m, coord: m.get(_coord(coord)),
+            "link":      lambda m, coordA, other, coordB: m.link(_coord(coordA), other, _coord(coordB)),
+            "traverse":  _traverse,
+            "detectCycle": lambda m, start: m.detect_cycle(_coord(start)),
+            "add":       lambda A, B: _MatrixDense.add(A, B),
+            "tensor":    lambda A, B: _MatrixDense.tensor(A, B),
+            "contract":  lambda A, B, dimA, dimB: _MatrixDense.contract(A, B, int(dimA), int(dimB)),
+            "shape":     lambda m: OktopiosList(list(m.shape)),
+        }
 
     def load_module(self, module_name, alias):
         #print(f"[Module chargé] {module_name}, alias = {alias}")

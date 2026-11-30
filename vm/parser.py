@@ -1708,26 +1708,53 @@ class Parser:
 
         while not self.check(TokenType.RBRACE) and not self.is_at_end():
             if self.match(TokenType.CASE):
+                # Forme parenthésée héritée : case (expr) { ... } (une valeur).
                 if self.match(TokenType.LPAREN):
-                    #self.consume(TokenType.LPAREN, Fore.CYAN + "'(' attendu après 'CASE'" + Style.RESET_ALL)
                     value = self.expression()
                     self.consume(TokenType.RPAREN, Fore.CYAN + "')' attendu après l'expression du CASE" + Style.RESET_ALL)
-                    self.consume(TokenType.LBRACE, Fore.CYAN + "'{' attendu pour ouvrir le bloc de CASE" + Style.RESET_ALL)
+                    values = [value]
+                else:
+                    # Une ou plusieurs valeurs séparées par des virgules :
+                    #   case "a", "b" { ... }   ou   case 5: ...
+                    values = [self.expression()]
+                    while self.match(TokenType.COMMA):
+                        values.append(self.expression())
+                # Corps : bloc entre accolades, OU syntaxe à deux-points
+                # (instructions jusqu'au prochain case/default/}).
+                if self.match(TokenType.COLON):
+                    block = self._switch_colon_body()
+                else:
+                    self.consume(TokenType.LBRACE, Fore.CYAN +"'{' attendu après case (ou utilisez 'case x: ...')"+ Style.RESET_ALL)
                     block = self.block()
-                    cases.append((value, block))
-                else :
-                    value = self.expression()
-                    self.consume(TokenType.LBRACE, Fore.CYAN +"'{' attendu après case"+ Style.RESET_ALL)
-                    block = self.block()
-                    cases.append((value, block))
+                # Plusieurs valeurs partagent le même bloc : on duplique le
+                # couple (valeur, bloc) pour chacune — l'interpréteur compare
+                # chaque valeur et exécute le bloc dès la première qui matche.
+                for v in values:
+                    cases.append((v, block))
             elif self.match(TokenType.DEFAULT):
-                self.consume(TokenType.LBRACE, Fore.CYAN +"'{' attendu après default"+ Style.RESET_ALL)
-                default_block = self.block()
+                if self.match(TokenType.COLON):
+                    default_block = self._switch_colon_body()
+                else:
+                    self.consume(TokenType.LBRACE, Fore.CYAN +"'{' attendu après default"+ Style.RESET_ALL)
+                    default_block = self.block()
             else:
                 self.error(self.peek(), "Attendu 'case' ou 'default' dans un switch")
 
         self.consume(TokenType.RBRACE, Fore.CYAN +"'}' attendu à la fin du switch"+ Style.RESET_ALL)
         return SwitchStmt(expression=expr, cases=cases, default_block=default_block)
+
+    def _switch_colon_body(self):
+        """Corps d'un case/default en syntaxe à deux-points : les instructions
+        jusqu'au prochain 'case', 'default' ou '}' (pas de « fall-through »)."""
+        body = []
+        while (not self.check(TokenType.CASE)
+               and not self.check(TokenType.DEFAULT)
+               and not self.check(TokenType.RBRACE)
+               and not self.is_at_end()):
+            stmt = self.declaration()
+            if stmt is not None:
+                body.append(stmt)
+        return body
 
     def do_until_stmt(self):
         # do { ... } until (cond) : exécute le corps au moins une fois, puis

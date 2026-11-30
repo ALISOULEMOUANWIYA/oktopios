@@ -1183,3 +1183,70 @@ def test_csv_stringify_maps(capsys):
     )
     res = out(code, capsys)
     assert "nom,age" in res and "Awa,20" in res and "Bob,31" in res
+
+
+# ── Section 2 (suite) — switch multi-valeurs / deux-points, module matrix ─────
+
+def test_switch_multi_values(capsys):
+    # 2.3 : plusieurs valeurs par case, partageant le même bloc.
+    code = (
+        'fun classe(x: string): string {\n'
+        '    switch (x) {\n'
+        '        case "a", "e", "i", "o", "u" { return "voyelle" }\n'
+        '        default { return "autre" }\n'
+        '    }\n'
+        '    return "?"\n'
+        '}\n'
+        'print(classe("a"))\nprint(classe("i"))\nprint(classe("z"))\n'
+    )
+    assert out(code, capsys) == "voyelle\nvoyelle\nautre"
+
+
+def test_switch_colon_syntax(capsys):
+    # 2.4 : syntaxe `case x: ...` (deux-points, sans accolades).
+    code = (
+        'fun jour(n: int): string {\n'
+        '    switch (n) {\n'
+        '        case 1: return "lundi"\n'
+        '        case 6, 7: return "weekend"\n'
+        '        default: return "semaine"\n'
+        '    }\n'
+        '    return "?"\n'
+        '}\n'
+        'print(jour(1))\nprint(jour(7))\nprint(jour(3))\n'
+    )
+    assert out(code, capsys) == "lundi\nweekend\nsemaine"
+
+
+def test_switch_legacy_paren(capsys):
+    # Rétro-compatibilité : l'ancienne forme case (expr) { ... }.
+    code = 'switch (2) { case (1) { print("un") } case (2) { print("deux") } }'
+    assert out(code, capsys) == "deux"
+
+
+def test_matrix_sparse_namespace(capsys):
+    # 2.13 : module `matrix` (minuscule) aligné sur le README — clairsemé.
+    code = (
+        'inject matrix\n'
+        'var m = matrix.new([3, 3])\n'
+        'matrix.set(m, [0, 0], 42)\n'
+        'matrix.link(m, [0, 0], m, [1, 1])\n'
+        'print(matrix.get(m, [0, 0]))\n'
+        'print(matrix.traverse(m, [0, 0], "bfs"))\n'
+    )
+    assert out(code, capsys) == "42\n[[0, 0], [1, 1]]"
+
+
+def test_matrix_dense_namespace(capsys):
+    # 2.13 : matrice dense + opérations add/tensor.
+    code = (
+        'inject matrix\n'
+        'var A = matrix.new([2, 2], true)\n'
+        'var B = matrix.new([2, 2], true)\n'
+        'matrix.set(A, [0, 0], 1)\n'
+        'matrix.set(B, [0, 0], 10)\n'
+        'var C = matrix.add(A, B)\n'
+        'print(matrix.get(C, [0, 0]))\n'
+        'print(matrix.shape(matrix.tensor(A, B)))\n'
+    )
+    assert out(code, capsys) == "11\n[2, 2, 2, 2]"

@@ -35,7 +35,13 @@ acceptés par jwt.io / PyJWT).
 (`AdaptiveEngine.run` : repli rapide ≈2 s sans Ollama). Reste 3.3 (doc de la
 signature `Regex.replace`/`Regex.match` à préciser — pas de bug de code).
 
-Reste à traiter : **2.3/2.4** (switch multi-valeurs et `case x:`), **2.13** (module `matrix` vs README) ; 3.3 (doc Regex), 6 (publication PyPI).
+**Corrigé dans `oktopios` 0.24.0** (section 2 fin) : 2.3 (`switch` multi-valeurs
+`case "a", "b" { }`), 2.4 (syntaxe `case x:` deux-points), 2.13 (module natif
+`matrix` minuscule aligné sur le README : clairsemé `new`/`set`/`get`/`link`/
+`traverse` + dense `add`/`tensor`/`contract`).
+
+Reste à traiter : 3.3 (doc Regex, pas de bug), 6 (publication PyPI par
+l'utilisateur). **Tous les points de code des sections 1 à 5 sont corrigés.**
 
 ---
 
