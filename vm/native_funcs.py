@@ -378,11 +378,17 @@ def _ia_ollama(prompt, model="llama3", host="http://localhost:11434", timeout=60
     le programme Oktopios."""
     requests = _require_requests()
 
+    # Délai de connexion COURT (≈2 s) distinct du délai de lecture : si aucun
+    # serveur Ollama n'écoute, on échoue vite (et l'AdaptiveEngine bascule sur
+    # son heuristique de repli) au lieu d'attendre le timeout de lecture complet.
+    connect_to = min(2.0, float(timeout))
+    to = (connect_to, float(timeout))
+
     def _do():
         resp = requests.post(
             f"{host}/api/generate",
             json={"model": model, "prompt": prompt, "stream": False},
-            timeout=timeout,
+            timeout=to,
         )
         resp.raise_for_status()
         return resp.json().get("response", "")
@@ -1378,28 +1384,10 @@ def _csv_read(path, delimiter=",", has_header=True):
 def _csv_write(path, data, delimiter=",", header=None):
     """Écrit des données dans un fichier CSV.
     data peut être une liste de maps ou une liste de listes."""
-    rows = []
-    # Détecter si c'est une liste de maps (OktopiosMap ou dict)
-    if data and isinstance(data[0] if not hasattr(data, 'values') else list(data.values)[0], (_OktopiosMap, dict)):
-        items = data.values if hasattr(data, 'values') else data
-        first = items[0] if not hasattr(items, '__getitem__') else items[0]
-        keys = list(first.values.keys()) if hasattr(first, 'values') else list(first.keys())
-        if header is None:
-            header = keys
-        rows.append(header)
-        for item in (items.values if hasattr(items, 'values') else items):
-            d = item.values if hasattr(item, 'values') else item
-            rows.append([str(d.get(k, "")) for k in header])
-    else:
-        items = data.values if hasattr(data, 'values') else data
-        if header:
-            rows.append(header)
-        for row in items:
-            raw = row.values if hasattr(row, 'values') else row
-            rows.append([str(v) for v in (raw if not isinstance(raw, str) else [raw])])
+    # `_csv_stringify` gère déjà les maps / listes et la normalisation.
+    text = _csv_stringify(data, delimiter=delimiter, header=header)
     with open(str(path), "w", newline="", encoding="utf-8") as f:
-        w = _csv.writer(f, delimiter=str(delimiter))
-        w.writerows(rows)
+        f.write(text)
     return True
 
 
@@ -1410,26 +1398,40 @@ def _csv_parse(text, delimiter=",", has_header=True):
     return _csv_to_list(rows, bool(has_header))
 
 
+def _as_pydict(x):
+    """Renvoie un vrai `dict` Python à partir d'un map Oktopios (`OktopiosMap`)
+    ou d'un littéral de map (sous-classe de `dict`). Les deux surchargent
+    `.values`/`.keys`/`.get` par des méthodes — on passe donc par les méthodes
+    non liées de `dict` via `dict(x)`."""
+    if isinstance(x, dict):   # couvre OktopiosMap et les littéraux de map
+        return dict(x)
+    return x
+
+
 def _csv_stringify(data, delimiter=",", header=None):
-    """Convertit des données en texte CSV et le retourne sous forme de chaîne."""
+    """Convertit des données en texte CSV et le retourne sous forme de chaîne.
+    Accepte une liste de maps (clés = colonnes) ou une liste de listes."""
     buf = _io.StringIO()
     rows = []
-    items = data.values if hasattr(data, 'values') else data
-    if items and isinstance(items[0] if not hasattr(items, '__getitem__') else items[0], (_OktopiosMap, dict)):
-        first = items[0] if not hasattr(items, '__getitem__') else items[0]
-        keys = list(first.values.keys()) if hasattr(first, 'values') else list(first.keys())
+    items = list(data)
+    if items and isinstance(items[0], dict):
+        first = _as_pydict(items[0])
         if header is None:
-            header = keys
+            header = list(first.keys())
+        else:
+            header = list(header)
         rows.append(header)
         for item in items:
-            d = item.values if hasattr(item, 'values') else item
+            d = _as_pydict(item)
             rows.append([str(d.get(k, "")) for k in header])
     else:
         if header:
-            rows.append(header)
+            rows.append(list(header))
         for row in items:
-            raw = row.values if hasattr(row, 'values') else row
-            rows.append([str(v) for v in (raw if not isinstance(raw, str) else [raw])])
+            if isinstance(row, str):
+                rows.append([row])
+            else:
+                rows.append([str(v) for v in row])
     w = _csv.writer(buf, delimiter=str(delimiter))
     w.writerows(rows)
     return buf.getvalue()
@@ -1636,7 +1638,12 @@ def _fmt_plural(n, singular, plural=None):
         n = float(n)
         singular = str(singular)
         if plural is None:
-            plural = singular + "s"
+            # Règle française par défaut : un mot terminé par s, x ou z est
+            # invariable au pluriel (« bras » → « bras ») ; sinon on ajoute « s ».
+            if singular[-1:].lower() in ("s", "x", "z"):
+                plural = singular
+            else:
+                plural = singular + "s"
         else:
             plural = str(plural)
         word = singular if abs(n) <= 1 else plural
@@ -1645,6 +1652,20 @@ def _fmt_plural(n, singular, plural=None):
         return f"{n} {word}"
     except Exception:
         return str(n)
+
+def _str_join(a, b=""):
+    """Joint une liste d'éléments par un séparateur. Accepte l'ordre documenté
+    `String.join(liste, sep)` ET l'ancien `String.join(sep, liste)` : on repère
+    lequel des deux arguments est la liste."""
+    a_is_list = isinstance(a, (list, tuple, _OktopiosList))
+    b_is_list = isinstance(b, (list, tuple, _OktopiosList))
+    if a_is_list:              # String.join(liste, sep)
+        items, sep = a, b
+    elif b_is_list:            # String.join(sep, liste)  (ancienne signature)
+        items, sep = b, a
+    else:                      # aucun des deux n'est une liste
+        items, sep = [a], b
+    return str(sep).join(str(x) for x in items)
 
 def _fmt_pad(s, width, char=" ", align="l"):
     """Aligne une chaîne dans une largeur donnée (l=gauche, r=droite, c=centre)."""
@@ -2194,7 +2215,7 @@ NativeFuncs = {
         "padStart": lambda s, width, char=" ": str(s).rjust(int(width), str(char)[0]),
         "padEnd": lambda s, width, char=" ": str(s).ljust(int(width), str(char)[0]),
         "split": lambda s, sep=" ": _OktopiosList(str(s).split(sep)),
-        "join": lambda sep, lst: str(sep).join(str(x) for x in lst),
+        "join": lambda a, b="": _str_join(a, b),
         "format": lambda template, *args: template.format(*args),
     },
     "File":{
@@ -3019,6 +3040,7 @@ NativeFuncs = {
         "snake":         lambda s: _text_slugify(s, "_"),
         "kebab":         lambda s: _text_slugify(s, "-"),
         "title":         lambda s: " ".join(w.capitalize() for w in str(s).split()),
+        "capitalize":    lambda s: str(s).capitalize(),
         # --- Nettoyage ---
         "removeAccents": lambda s: _text_remove_accents(s),
         "words":         lambda s: _OktopiosList(_text_words(s)),

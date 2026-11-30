@@ -818,7 +818,10 @@ class Interpreter:
             if backend_fn is None:
                 raise Exception(f"Backend IA inconnu : '{backend}'")
             if backend == "ollama":
-                ia_response = backend_fn(prompt, model or "llama3")
+                # Sonde rapide : délai court et aucune reprise (backoff), car
+                # l'AdaptiveEngine a de toute façon une heuristique de repli —
+                # inutile de bloquer plusieurs secondes si Ollama est absent.
+                ia_response = backend_fn(prompt, model or "llama3", timeout=4, retries=0)
             else:
                 # deepseek/starcoder : api_key optionnelle (route vers Ollama
                 # localement si absente — voir _ia_deepseek/_ia_starcoder)

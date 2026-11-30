@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.23.0] — Bibliothèque standard : Csv, String.join, Fmt.plural, Text (section 3)
+
+### Corrigé
+- **`Csv.stringify` / `Csv.write`** acceptent une liste de maps (les clés
+  deviennent les colonnes) — plus d'erreur `'function' object has no attribute
+  'keys'` (point 3.1). `Csv.write` réutilise désormais `Csv.stringify`.
+- **`String.join(liste, sep)`** suit l'ordre documenté (liste d'abord) et
+  renvoie `"a, b, c"`. L'ancien ordre `String.join(sep, liste)` reste accepté
+  (détection automatique de l'argument qui est la liste) — point 3.2.
+- **`Fmt.plural`** : un mot terminé par `s`/`x`/`z` est invariable au pluriel
+  (`Fmt.plural(3, "bras")` → `"3 bras"`, plus `"3 brass"`) — point 3.4.
+- **`AdaptiveEngine.run`** sans serveur Ollama : délai de connexion court
+  (≈2 s) et aucune reprise avant l'heuristique de repli, au lieu de bloquer
+  plus de 8 s (point 3.6).
+
+### Ajouté
+- **`Text.capitalize`** (alias de `String.capitalize`) pour harmoniser les deux
+  namespaces (point 3.5).
+
 ## [0.22.0] — `Hash.hmacB64url` + base64url sans remplissage (JWT conforme RFC)
 
 ### Ajouté / Changé

@@ -1142,3 +1142,44 @@ def test_assign_from_call_result(capsys):
         "print(acc)\n"
     )
     assert out(code, capsys) == "3"
+
+
+# ── Section 3 du rapport Oktopios Learn — bibliothèque standard ───────────────
+
+def test_string_join_list_first(capsys):
+    # 3.2 : String.join(liste, sep) — ordre documenté.
+    assert out('inject String\nprint(String.join(["a","b","c"], ", "))', capsys) == "a, b, c"
+
+
+def test_string_join_legacy_order(capsys):
+    # Rétro-compatibilité : String.join(sep, liste) continue de marcher.
+    assert out('inject String\nprint(String.join(", ", ["x","y"]))', capsys) == "x, y"
+
+
+def test_fmt_plural_invariable(capsys):
+    # 3.4 : un mot terminé par s/x/z est invariable au pluriel.
+    assert out('inject Fmt\nprint(Fmt.plural(3, "bras"))', capsys) == "3 bras"
+
+
+def test_fmt_plural_regular(capsys):
+    assert out('inject Fmt\nprint(Fmt.plural(3, "chat"))', capsys) == "3 chats"
+    assert out('inject Fmt\nprint(Fmt.plural(1, "chat"))', capsys) == "1 chat"
+
+
+def test_fmt_plural_explicit(capsys):
+    assert out('inject Fmt\nprint(Fmt.plural(2, "cheval", "chevaux"))', capsys) == "2 chevaux"
+
+
+def test_text_capitalize(capsys):
+    # 3.5 : Text.capitalize existe (harmonisé avec String.capitalize).
+    assert out('inject Text\nprint(Text.capitalize("bonjour"))', capsys) == "Bonjour"
+
+
+def test_csv_stringify_maps(capsys):
+    # 3.1 : Csv.stringify accepte une liste de maps (plus d'erreur '.keys').
+    code = (
+        'inject Csv\n'
+        'print(Csv.stringify([{"nom": "Awa", "age": 20}, {"nom": "Bob", "age": 31}]))\n'
+    )
+    res = out(code, capsys)
+    assert "nom,age" in res and "Awa,20" in res and "Bob,31" in res

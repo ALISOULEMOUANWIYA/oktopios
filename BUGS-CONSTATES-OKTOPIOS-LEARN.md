@@ -29,7 +29,13 @@ conforme RFC 7515/7519 — signature `base64url(octets bruts HMAC)` via
 `Hash.hmacB64url`, base64url sans remplissage, claim `exp` vérifié ; jetons
 acceptés par jwt.io / PyJWT).
 
-Reste à traiter : **2.3/2.4** (switch multi-valeurs et `case x:`), **2.13** (module `matrix` vs README) ; section 3 (stdlib), 6 (publication PyPI).
+**Corrigé dans `oktopios` 0.23.0** (section 3 — stdlib) : 3.1 (`Csv.stringify`/
+`Csv.write` acceptent les maps), 3.2 (`String.join(liste, sep)`), 3.4
+(`Fmt.plural` invariable pour `bras`/`-x`/`-z`), 3.5 (`Text.capitalize`), 3.6
+(`AdaptiveEngine.run` : repli rapide ≈2 s sans Ollama). Reste 3.3 (doc de la
+signature `Regex.replace`/`Regex.match` à préciser — pas de bug de code).
+
+Reste à traiter : **2.3/2.4** (switch multi-valeurs et `case x:`), **2.13** (module `matrix` vs README) ; 3.3 (doc Regex), 6 (publication PyPI).
 
 ---
 
