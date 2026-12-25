@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.24.1] — Aide CLI `okp` à jour + lien du site
+
+### Changé
+- **`okp --help` / `-h`** : aide remise à jour — ajout des commandes manquantes
+  (`--types-json`/`-tj`, alias `-tu` de `--types-used`, REPL lancé sans
+  argument) et affichage de la version en tête.
+- **Lien du site** d'apprentissage ajouté dans l'aide et dans `okp --doc` :
+  **https://oktopios.ssafir.com** (remplace l'ancien `oktopios.dev (à venir)`).
+- `okp --doc` : exemple de boucle corrigé (`for (...)` au lieu de l'ancienne
+  syntaxe `loop (...)`).
+
 ## [0.24.0] — `switch` multi-valeurs & `case x:`, module `matrix` (section 2 fin)
 
 ### Ajouté

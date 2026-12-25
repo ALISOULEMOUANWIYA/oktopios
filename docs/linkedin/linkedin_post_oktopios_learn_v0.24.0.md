@@ -1,4 +1,4 @@
-# Post LinkedIn — Oktopios Learn + Oktopios v0.22.0
+# Post LinkedIn — Oktopios Learn + Oktopios v0.24.0
 
 ---
 
@@ -8,7 +8,7 @@
 
 Oktopios Learn, c'est le site d'apprentissage officiel du langage Oktopios, de son ORM et de son framework web, conçu dans l'esprit de W3Schools :
 
-📚 60 leçons, du niveau débutant au niveau expert
+📚 61 leçons, du niveau débutant au niveau expert
 ▶️ plus de 170 exemples que l'on exécute dans la page, avec le vrai interpréteur (rien à installer)
 🧪 un bac à sable pour écrire, tester et partager son code
 🧠 des quiz et des exercices à chaque leçon, avec la progression enregistrée
@@ -16,7 +16,7 @@ Oktopios Learn, c'est le site d'apprentissage officiel du langage Oktopios, de s
 
 Le site suit l'évolution du langage. Les dernières versions sont toutes intégrées :
 
-✅ Oktopios 0.22.0 : and / or / not, not in, do … until, Math.pi, Enum.values(), s[0], commentaires /* */
+✅ Oktopios 0.24.0 : and / or / not, not in, do … until, switch à plusieurs valeurs, module matrix, Math.pi, s[0], commentaires /* */
 ✅ oktopios-orm 0.8.0 : les booléens sont relus true / false
 ✅ oktopios-framework 0.19.0 : JWT conformes aux normes (compatibles jwt.io, PyJWT) et jetons à durée limitée
 
@@ -48,7 +48,7 @@ Vos retours m'intéressent : quelle leçon aimeriez-vous voir ensuite ?
 
 Oktopios Learn is the official learning site for the Oktopios language, its ORM and its web framework, in the spirit of W3Schools:
 
-📚 60 lessons, from beginner to expert
+📚 61 lessons, from beginner to expert
 ▶️ 170+ examples you run in the page with the real interpreter (nothing to install)
 🧪 a playground to write, test and share code
 🧠 quizzes and exercises in every lesson, with saved progress
@@ -56,7 +56,7 @@ Oktopios Learn is the official learning site for the Oktopios language, its ORM 
 
 The site follows the language as it evolves. The latest releases are all covered:
 
-✅ Oktopios 0.22.0: and / or / not, not in, do … until, Math.pi, Enum.values(), s[0], /* */ comments
+✅ Oktopios 0.24.0: and / or / not, not in, do … until, multi-value switch, matrix module, Math.pi, s[0], /* */ comments
 ✅ oktopios-orm 0.8.0: booleans read back as true / false
 ✅ oktopios-framework 0.19.0: standard-compliant JWT (works with jwt.io, PyJWT) and expiring tokens
 
@@ -71,4 +71,4 @@ Which lesson would you like to see next?
 ---
 
 *Image suggérée : une capture de l'accueil d'oktopios.ssafir.com ou d'une leçon avec le bouton « ▶ Exécuter » (1200×630 px).*
-*À publier après l'upload PyPI d'oktopios 0.22.0, oktopios-orm 0.8.0 et oktopios-framework 0.19.0, sinon `pip install --upgrade` donnera encore les anciennes versions.*
+*À publier après l'upload PyPI d'oktopios 0.24.0, oktopios-orm 0.8.0 et oktopios-framework 0.19.0, sinon `pip install --upgrade` donnera encore les anciennes versions.*

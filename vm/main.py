@@ -1,11 +1,16 @@
 """
 main.py — Point d'entrée du langage Oktopios
+
 Usage :
     okp fichier.okp          → Exécute un fichier
     okp 'print("Bonjour")'   → Exécute du code inline
+    okp                      → Lance le REPL interactif (sans argument)
     okp --repl               → Lance le REPL interactif
-    okp --help               → Aide
-    okp --version            → Version
+    okp --help    / -h       → Aide (liste complète des commandes)
+    okp --version / -v       → Version
+    okp --doc     / -d       → Documentation intégrée
+
+📚 Apprendre Oktopios dans le navigateur : https://oktopios.ssafir.com
 """
 
 import sys
@@ -106,14 +111,16 @@ def cmd_version():
 
 
 def cmd_aide():
-    print("""
+    print(f"""
 ╭────────────────────────────────────────────╮
-│        🐙 Aide pour le langage Oktopios    │
+│        🐙 Aide pour le langage Oktopios     │
 ╰────────────────────────────────────────────╯
+  Oktopios version {_version_oktopios()}
 
 📦 Commandes générales :
   okp fichier.okp                   → Exécute un fichier Oktopios
-  okp 'code'                        → Exécute une commande en ligne
+  okp 'code'                        → Exécute du code en ligne
+  okp                               → Lance le REPL (sans argument)
   okp --help            ou -h       → Affiche cette aide
   okp --version         ou -v       → Affiche la version du langage
   okp --keywords        ou -kw      → Liste les mots-clés disponibles
@@ -125,14 +132,15 @@ def cmd_aide():
   okp --repl               ou --rl  → Lance l'interface interactive REPL
 
 📘 Fonctions natives :
-  okp --native         ou -nt       → Liste les fonctions natives
-  okp --native-json    ou -nj       → Renvoie les fonctions natives en JSON
+  okp --native          ou -nt      → Liste les fonctions natives
+  okp --native-json     ou -nj      → Renvoie les fonctions natives en JSON
   okp --native-markdown ou -nm      → Génère la doc native en Markdown
 
 🧪 Types :
-  okp --types          ou -tp       → Affiche les types disponibles
-  okp --types-used fichier.okp      → Types utilisés dans un fichier
-  okp --types-detail   ou -td       → Variables et leurs types
+  okp --types           ou -tp      → Affiche les types disponibles
+  okp --types-used fichier.okp ou -tu → Types utilisés dans un fichier
+  okp --types-detail    ou -td      → Variables et leurs types
+  okp --types-json fichier.okp ou -tj → Variables et fonctions en JSON
 
 🔹 Exemples :
   okp monfichier.okp
@@ -140,7 +148,8 @@ def cmd_aide():
   okp --native
   okp --types-used monfichier.okp
 
-🐙 https://oktopios.dev (à venir)
+📚 Apprendre Oktopios (gratuit, dans le navigateur) :
+  🐙 https://oktopios.ssafir.com
 """)
 
 
@@ -363,8 +372,11 @@ def cmd_doc():
     }
 
 🔸 Boucles :
-    loop (i = 0; i < 5; i += 1) {
+    for (var i: int = 0; i < 5; i += 1) {
         print(i)
+    }
+    for (x in [1, 2, 3]) {
+        print(x)
     }
 
 🔸 Classes :
@@ -378,6 +390,9 @@ def cmd_doc():
 🐙 okp --keywords  → mots-clés
    okp --native    → fonctions natives
    okp --version   → version
+
+📚 Documentation complète et leçons interactives :
+   https://oktopios.ssafir.com
 """)
 
 

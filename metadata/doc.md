@@ -1,4 +1,7 @@
-# 📘 Documentation Oktopios v0.1.0
+# 📘 Documentation Oktopios
+
+> 🐙 **Apprendre Oktopios gratuitement, dans le navigateur :** https://oktopios.ssafir.com
+> (leçons interactives, exemples exécutables). Historique complet des versions : `CHANGELOG.md`.
 
 ## Nouveautés v0.1.0 (résumé — exemples complets dans le README)
 
