@@ -315,3 +315,45 @@ class Compte {
     }
 }
 ```
+
+## Structures de données, algorithmes, événements & synchronisation
+
+```okp
+// Graphes : BFS/DFS, plus court chemin (Dijkstra), tri topologique, cycles
+inject Graph
+var g = Graph.new(false)            // false = non orienté
+Graph.addEdge(g, "A", "B", 1)
+Graph.addEdge(g, "B", "C", 2)
+print(Graph.shortestPath(g, "A", "C"))   // ["A","B","C"]
+print(Graph.topoSort(Graph.new(true)))   // tri topo d'un graphe orienté
+
+// Arbre binaire de recherche : insert + parcours préfixe/infixe/postfixe/largeur
+inject Tree
+var t = Tree.new()
+for (v in [5, 3, 8, 1, 4]) { Tree.insert(t, v) }
+print(Tree.infix(t))      // [1,3,4,5,8]  (ordre croissant)
+print(Tree.prefix(t))     // préfixe (racine, gauche, droite)
+print(Tree.levelOrder(t)) // parcours en largeur
+
+// Algorithmes : tris et recherches (non destructifs)
+inject Algo
+print(Algo.quickSort([5, 2, 9, 1]))       // [1,2,5,9]
+print(Algo.binarySearch([1, 3, 5, 7], 5)) // 2
+// aussi : bubbleSort, selectionSort, insertionSort, mergeSort, countingSort,
+//         radixSort, linearSearch, isSorted
+
+// Événements (émetteur façon Node.js)
+inject Event
+fun onMsg(x: any): any { print("reçu: " + x) return null }
+var bus = Event.create()
+Event.on(bus, "msg", onMsg)
+Event.emit(bus, "msg", "coucou")   // appelle les gestionnaires
+
+// Synchronisation (sections parallel) : verrous, sémaphores, barrières, signaux
+inject Sync
+var m = Sync.mutex()
+Sync.lock(m)
+// ... section critique ...
+Sync.unlock(m)
+// aussi : semaphore(n)/acquire/release, barrier(n)/wait, signal()/set/clear/waitSignal
+```

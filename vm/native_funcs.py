@@ -3059,3 +3059,11 @@ NativeFuncs = {
     },
 
 }
+
+# ---------------------------------------------------------------------------
+# Namespaces structures de données / algorithmes / synchronisation
+# (Graph, Tree, Algo, Sync) — définis dans native_dsa.py, fusionnés ici pour
+# que l'interpréteur ET `okp --native` les voient.
+# ---------------------------------------------------------------------------
+from . native_dsa import NativeDSAFuncs as _NativeDSAFuncs
+NativeFuncs.update(_NativeDSAFuncs)

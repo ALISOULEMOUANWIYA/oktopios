@@ -158,6 +158,9 @@ class Interpreter:
         # Namespace `matrix` (minuscule, comme dans le README) : matrices
         # clairsemées (graphes/liens/parcours) et denses (calcul numérique).
         self.native_funcs["matrix"] = self._build_matrix_namespace()
+        # Namespace `Event` : émetteur d'événements (on/once/emit/off). Les
+        # gestionnaires sont des fonctions Oktopios, appelées via leur .call().
+        self.native_funcs["Event"] = self._build_event_namespace()
         self.variables = {}
         self.checkargMeth = {}
         self.fieldsMeth = {}
@@ -3109,6 +3112,61 @@ class Interpreter:
         """
         value = self.eval_in_context(expr, local_vars)
         return bool(value)
+
+    def _build_event_namespace(self):
+        """Namespace `Event` : un émetteur d'événements façon Node.js.
+          var bus = Event.create()
+          Event.on(bus, "msg", lambda(x) => print(x))
+          Event.emit(bus, "msg", "coucou")   // appelle les gestionnaires
+        Les gestionnaires sont des fonctions/lambda Oktopios ; `emit` les
+        appelle avec `.call(self, args)` et renvoie le nombre d'appels."""
+
+        class EventEmitter:
+            def __init__(self):
+                self.handlers = {}   # nom -> [(fn, once_bool), ...]
+
+            def __repr__(self):
+                return f"EventEmitter({len(self.handlers)} événements)"
+
+            def __str__(self):
+                return self.__repr__()
+
+        def _on(em, name, fn, once=False):
+            em.handlers.setdefault(str(name), []).append((fn, once))
+            return True
+
+        def _emit(em, name, *args):
+            name = str(name)
+            liste = em.handlers.get(name, [])
+            appeles = 0
+            restants = []
+            for fn, once in liste:
+                try:
+                    fn.call(self, list(args))
+                except AttributeError:
+                    # Pas un callable Oktopios : on ignore proprement.
+                    pass
+                appeles += 1
+                if not once:
+                    restants.append((fn, once))
+            if name in em.handlers:
+                em.handlers[name] = restants
+            return appeles
+
+        def _off(em, name):
+            em.handlers.pop(str(name), None)
+            return True
+
+        return {
+            "create":        lambda: EventEmitter(),
+            "on":            lambda em, name, fn: _on(em, name, fn, False),
+            "once":          lambda em, name, fn: _on(em, name, fn, True),
+            "emit":          _emit,
+            "off":           _off,
+            "names":         lambda em: OktopiosList(list(em.handlers.keys())),
+            "listenerCount": lambda em, name: len(em.handlers.get(str(name), [])),
+            "clear":         lambda em: (em.handlers.clear(), True)[1],
+        }
 
     def _build_matrix_namespace(self):
         """Construit le namespace natif `matrix` documenté dans le README.

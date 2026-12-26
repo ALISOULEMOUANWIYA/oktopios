@@ -25,6 +25,17 @@ from .parser import Parser
 from .interpreter import Interpreter
 from .native_funcs import NativeFuncs
 
+
+def _tous_les_natifs():
+    """Ensemble COMPLET des namespaces natifs, y compris ceux liés à
+    l'exécution (matrix, Event…) qui ne sont enregistrés que dans
+    l'interpréteur. Sert à `okp --native` / `--native-json` / `--native-markdown`
+    pour que la documentation soit exhaustive."""
+    try:
+        return Interpreter().native_funcs
+    except Exception:
+        return NativeFuncs.get_all() if hasattr(NativeFuncs, "get_all") else NativeFuncs
+
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
 def _chemin_metadata(nom_fichier):
@@ -289,7 +300,7 @@ def cmd_types_json(args):
 
 
 def cmd_native():
-    funcs = NativeFuncs.get_all() if hasattr(NativeFuncs, "get_all") else NativeFuncs
+    funcs = _tous_les_natifs()
     table = []
     modules = 0
     if isinstance(funcs, dict):
@@ -315,7 +326,7 @@ def cmd_native():
 
 
 def cmd_native_json():
-    funcs = NativeFuncs.get_all() if hasattr(NativeFuncs, "get_all") else NativeFuncs
+    funcs = _tous_les_natifs()
     # Supprimer les lambdas non-sérialisables
     def safe(obj):
         if callable(obj):
@@ -327,7 +338,7 @@ def cmd_native_json():
 
 
 def cmd_native_markdown():
-    funcs = NativeFuncs.get_all() if hasattr(NativeFuncs, "get_all") else NativeFuncs
+    funcs = _tous_les_natifs()
     output_path = "native_functions.md"
     with open(output_path, "w", encoding="utf-8") as f:
         f.write("# 📘 Fonctions Natives Oktopios\n\n")

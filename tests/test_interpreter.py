@@ -1250,3 +1250,118 @@ def test_matrix_dense_namespace(capsys):
         'print(matrix.shape(matrix.tensor(A, B)))\n'
     )
     assert out(code, capsys) == "11\n[2, 2, 2, 2]"
+
+
+# ── Structures de données & algorithmes (namespaces Graph/Tree/Algo/Sync/Event)
+
+def test_graph_bfs_and_shortest_path(capsys):
+    code = (
+        'inject Graph\n'
+        'var g = Graph.new(false)\n'
+        'Graph.addEdge(g, "A", "B", 1)\n'
+        'Graph.addEdge(g, "B", "C", 2)\n'
+        'Graph.addEdge(g, "A", "C", 5)\n'
+        'print(Graph.bfs(g, "A"))\n'
+        'print(Graph.shortestPath(g, "A", "C"))\n'
+        'print(Graph.distance(g, "A", "C"))\n'
+    )
+    assert out(code, capsys) == "['A', 'B', 'C']\n['A', 'B', 'C']\n3"
+
+
+def test_graph_toposort_and_cycle(capsys):
+    code = (
+        'inject Graph\n'
+        'var d = Graph.new(true)\n'
+        'Graph.addEdge(d, "a", "b")\n'
+        'Graph.addEdge(d, "b", "c")\n'
+        'print(Graph.topoSort(d))\n'
+        'print(Graph.hasCycle(d))\n'
+        'Graph.addEdge(d, "c", "a")\n'
+        'print(Graph.hasCycle(d))\n'
+        'print(Graph.topoSort(d))\n'
+    )
+    assert out(code, capsys) == "['a', 'b', 'c']\nfalse\ntrue\nnull"
+
+
+def test_tree_bst_traversals(capsys):
+    code = (
+        'inject Tree\n'
+        'var t = Tree.new()\n'
+        'for (v in [5, 3, 8, 1, 4]) { Tree.insert(t, v) }\n'
+        'print(Tree.infix(t))\n'      # trié
+        'print(Tree.prefix(t))\n'
+        'print(Tree.postfix(t))\n'
+        'print(Tree.levelOrder(t))\n'
+        'print(Tree.contains(t, 4))\n'
+        'print(Tree.height(t))\n'
+    )
+    assert out(code, capsys) == (
+        "[1, 3, 4, 5, 8]\n[5, 3, 1, 4, 8]\n[1, 4, 3, 8, 5]\n[5, 3, 8, 1, 4]\ntrue\n3"
+    )
+
+
+def test_algo_sorts(capsys):
+    code = (
+        'inject Algo\n'
+        'var a = [5, 2, 9, 1, 7, 3]\n'
+        'print(Algo.bubbleSort(a))\n'
+        'print(Algo.quickSort(a))\n'
+        'print(Algo.mergeSort(a))\n'
+        'print(Algo.countingSort(a))\n'
+        'print(Algo.radixSort([170, 45, 75, 2, 802]))\n'
+    )
+    expected = "[1, 2, 3, 5, 7, 9]"
+    assert out(code, capsys) == f"{expected}\n{expected}\n{expected}\n{expected}\n[2, 45, 75, 170, 802]"
+
+
+def test_algo_search(capsys):
+    code = (
+        'inject Algo\n'
+        'print(Algo.binarySearch([1, 3, 5, 7, 9], 7))\n'
+        'print(Algo.linearSearch([10, 20, 30], 30))\n'
+        'print(Algo.binarySearch([1, 2, 3], 42))\n'
+        'print(Algo.isSorted([1, 2, 2, 3]))\n'
+    )
+    assert out(code, capsys) == "3\n2\n-1\ntrue"
+
+
+def test_sync_mutex(capsys):
+    code = (
+        'inject Sync\n'
+        'var m = Sync.mutex()\n'
+        'print(Sync.tryLock(m))\n'    # true : libre
+        'print(Sync.tryLock(m))\n'    # false : déjà pris (non réentrant)
+        'Sync.unlock(m)\n'
+        'print("ok")\n'
+    )
+    assert out(code, capsys) == "true\nfalse\nok"
+
+
+def test_event_emitter(capsys):
+    code = (
+        'inject Event\n'
+        'var recu = []\n'
+        'fun h(x: any): any { recu = recu + [x] return null }\n'
+        'var bus = Event.create()\n'
+        'Event.on(bus, "msg", h)\n'
+        'print(Event.emit(bus, "msg", "a"))\n'
+        'print(Event.emit(bus, "msg", "b"))\n'
+        'print(recu)\n'
+        'print(Event.listenerCount(bus, "msg"))\n'
+    )
+    assert out(code, capsys) == "1\n1\n['a', 'b']\n1"
+
+
+def test_event_once(capsys):
+    code = (
+        'inject Event\n'
+        'var n = [0]\n'
+        'fun h(x: any): any { n = [n[0] + 1] return null }\n'
+        'var bus = Event.create()\n'
+        'Event.once(bus, "x", h)\n'
+        'Event.emit(bus, "x", 1)\n'
+        'Event.emit(bus, "x", 1)\n'   # ne doit plus déclencher
+        'print(n)\n'
+        'print(Event.listenerCount(bus, "x"))\n'
+    )
+    assert out(code, capsys) == "[1]\n0"

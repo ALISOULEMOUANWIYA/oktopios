@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.25.0] — Structures de données, algorithmes, événements, synchronisation
+
+### Ajouté — nouveaux namespaces natifs (bibliothèque standard)
+- **`Graph`** : graphes orientés/non orientés. `new`, `addNode`, `addEdge`,
+  `nodes`, `neighbors`, `edges`, `weight`, `bfs`, `dfs`, **`shortestPath`**
+  (Dijkstra), `distance`, **`topoSort`** (tri topologique), `hasCycle`,
+  `components` (composantes connexes).
+- **`Tree`** : arbre binaire de recherche. `new`, `insert`, `contains`,
+  `remove`, `size`, `height`, `min`, `max`, et les parcours du livre —
+  **`prefix`/`infix`/`postfix`** (préfixe/infixe/postfixe) et **`levelOrder`**
+  (parcours en largeur), avec alias EN (`preorder`/`inorder`/`postorder`/`bfs`).
+- **`Algo`** : tris et recherches non destructifs — `bubbleSort`,
+  `selectionSort`, `insertionSort`, `quickSort`, `mergeSort`, `countingSort`,
+  `radixSort`, `linearSearch`, `binarySearch`, `isSorted`.
+- **`Event`** : émetteur d'événements façon Node.js — `create`, `on`, `once`,
+  `emit` (appelle les gestionnaires Oktopios), `off`, `names`,
+  `listenerCount`, `clear`.
+- **`Sync`** : primitives de synchronisation pour les sections `parallel` —
+  `mutex`/`lock`/`unlock`/`tryLock`, `rlock`, `semaphore`/`acquire`/`release`,
+  `barrier`/`wait`, et `signal`/`set`/`clear`/`isSet`/`waitSignal`
+  (« attente et signal »).
+
+### Changé
+- **`okp --native`** (et `--native-json`/`--native-markdown`) liste désormais
+  l'ensemble **complet** des namespaces, y compris ceux liés à l'exécution
+  (`matrix`, `Event`, agents…) : 646 entrées dans 63 modules.
+
 ## [0.24.1] — Aide CLI `okp` à jour + lien du site
 
 ### Changé
