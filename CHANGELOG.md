@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.27.0] — Corrections remontées par Oktopios Learn
+
+### Corrigé
+- **Maps : clés ajoutées après création enfin visibles partout.** Une clé posée
+  via `m["k"] = v` (ou `set`) est désormais vue par `in`, `for (k in m)`, `len`,
+  `Map.has`/`size`/`keys`/`values`. `OktopiosMap` utilisait un dict interne
+  séparé (`entries`) désynchronisé du dict de base ; les deux ne font plus qu'un.
+- **`print` utilisable dans une expression / lambda** : `lambda(x) => print(x)`
+  fonctionne (avant : « Expressions invalide »).
+
+### Ajouté
+- **Conversions globales** `int(x)`, `float(x)`, `str(x)`, `bool(x)` (comme en
+  Python). `int` tronque, `str(true)`→`"true"`, `str(null)`→`"null"`,
+  `bool` suit la véracité Oktopios.
+- **`Event.off(bus, nom, gestionnaire)`** : retire un seul gestionnaire (façon
+  Node.js). Sans le 3ᵉ argument, retire tous les gestionnaires de l'événement.
+
+### Changé
+- Les primitives `Sync` (`mutex`, `semaphore`, `barrier`, `signal`) ont un
+  affichage lisible (`<Sync.mutex>`) au lieu du repr Python brut.
+- `pyproject.toml` : licence déclarée en chaîne SPDX (`license = "MIT"`) —
+  conforme à PEP 639 (l'ancienne table sera refusée par setuptools après 2027).
+
 ## [0.26.0] — Deep learning, graphiques, tortue, fenêtres, MongoDB
 
 ### Ajouté — nouveaux namespaces natifs

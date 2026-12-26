@@ -729,35 +729,44 @@ class OktopiosList(list):
 # ---- NativeTypes.py ou directement dans interpreter.py ----
 @dataclass
 class OktopiosMap(dict):
+    # Le `dict` de base EST l'unique source de vérité. `entries` est une
+    # propriété qui renvoie l'objet lui-même : ainsi toute écriture (set,
+    # `m[k]=v`, `trace.entries[...]=...`) et toute lecture (`in`, `for k in m`,
+    # len, Map.has/size/keys/values) voient exactement les mêmes données.
+    # (Auparavant `entries` était un dict séparé, d'où une désynchronisation :
+    #  une clé ajoutée après création restait invisible pour `in`/`for`/len.)
     def __init__(self, entries=None):
         super().__init__(entries or {})
-        self.entries = entries
 
-    # --- Méthodes natives de base ---
-    def get(self, key):
-        return self.entries.get(key)
+    @property
+    def entries(self):
+        return self
+
+    # --- Méthodes natives de base (opèrent sur le dict de base) ---
+    def get(self, key, default=None):
+        return dict.get(self, key, default)
 
     def set(self, key, value):
-        self.entries[key] = value
+        self[key] = value
 
     def keys(self):
-        return list(self.entries.keys())
+        return list(dict.keys(self))
 
     def values(self):
-        return list(self.entries.values())
+        return list(dict.values(self))
 
     def items(self):
-        return list(self.entries.items())
+        return list(dict.items(self))
 
     def clear(self):
-        self.entries.clear()
+        dict.clear(self)
 
     def remove(self, key):
-        if key in self.entries:
-            self.entries.pop(key)
+        if key in self:
+            dict.pop(self, key)
 
     def length(self):
-        return len(self.items())
+        return len(self)
 
     def callMethod(self, method_name, args):
         if method_name == "get":
@@ -782,7 +791,7 @@ class OktopiosMap(dict):
 
     # --- Pour un affichage lisible ---
     def __repr__(self):
-        return repr(self.entries)
+        return repr(dict(self))
 
 
 @dataclass

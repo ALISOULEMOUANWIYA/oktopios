@@ -535,27 +535,42 @@ ALGO_NS = {
 #  (verrous et primitives threading pour les sections `parallel`)
 # =====================================================================
 
+class _SyncHandle:
+    """Enveloppe une primitive threading pour un affichage Oktopios lisible
+    (`<Sync.mutex>`) au lieu du repr Python brut (`<unlocked _thread.lock ...>`)."""
+    __slots__ = ("kind", "inner")
+
+    def __init__(self, kind, inner):
+        self.kind = kind
+        self.inner = inner
+
+    def __repr__(self):
+        return f"<Sync.{self.kind}>"
+
+    __str__ = __repr__
+
+
 SYNC_NS = {
     # Verrou d'exclusion mutuelle
-    "mutex":    lambda: _threading.Lock(),
-    "lock":     lambda m: m.acquire(),
-    "unlock":   lambda m: (m.release(), True)[1],
-    "tryLock":  lambda m: m.acquire(blocking=False),
+    "mutex":    lambda: _SyncHandle("mutex", _threading.Lock()),
+    "lock":     lambda m: m.inner.acquire(),
+    "unlock":   lambda m: (m.inner.release(), True)[1],
+    "tryLock":  lambda m: m.inner.acquire(blocking=False),
     # Verrou réentrant
-    "rlock":    lambda: _threading.RLock(),
+    "rlock":    lambda: _SyncHandle("rlock", _threading.RLock()),
     # Sémaphore
-    "semaphore": lambda n=1: _threading.Semaphore(int(n)),
-    "acquire":  lambda s: s.acquire(),
-    "release":  lambda s: (s.release(), True)[1],
+    "semaphore": lambda n=1: _SyncHandle("semaphore", _threading.Semaphore(int(n))),
+    "acquire":  lambda s: s.inner.acquire(),
+    "release":  lambda s: (s.inner.release(), True)[1],
     # Barrière (rendez-vous de N threads)
-    "barrier":  lambda n: _threading.Barrier(int(n)),
-    "wait":     lambda b: b.wait(),
+    "barrier":  lambda n: _SyncHandle("barrier", _threading.Barrier(int(n))),
+    "wait":     lambda b: b.inner.wait(),
     # Signal / attente (événement bas niveau — « attente et signal »)
-    "signal":   lambda: _threading.Event(),
-    "set":      lambda e: (e.set(), True)[1],
-    "clear":    lambda e: (e.clear(), True)[1],
-    "isSet":    lambda e: e.is_set(),
-    "waitSignal": lambda e, timeout=None: e.wait(None if timeout is None else float(timeout)),
+    "signal":   lambda: _SyncHandle("signal", _threading.Event()),
+    "set":      lambda e: (e.inner.set(), True)[1],
+    "clear":    lambda e: (e.inner.clear(), True)[1],
+    "isSet":    lambda e: e.inner.is_set(),
+    "waitSignal": lambda e, timeout=None: e.inner.wait(None if timeout is None else float(timeout)),
 }
 
 

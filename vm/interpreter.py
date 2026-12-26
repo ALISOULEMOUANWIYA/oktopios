@@ -1417,6 +1417,11 @@ class Interpreter:
             return self.visit_IsTypeExpr(expr)
         elif isinstance(expr, BetweenExpr):
             return self.visit_BetweenExpr(expr)
+        elif isinstance(expr, PrintStmt):
+            # `print(...)` utilisé en expression (ex. corps de lambda) : on
+            # exécute l'affichage et on renvoie null.
+            self.execute(expr)
+            return None
         elif isinstance(expr, UnaryExpr):
             operand = self.evaluate(expr.operand)
             if expr.operator.type == TokenType.MINUS:
@@ -3156,8 +3161,14 @@ class Interpreter:
                 em.handlers[name] = restants
             return appeles
 
-        def _off(em, name):
-            em.handlers.pop(str(name), None)
+        def _off(em, name, fn=None):
+            name = str(name)
+            if fn is None:
+                # Retire tous les gestionnaires de cet événement.
+                em.handlers.pop(name, None)
+            elif name in em.handlers:
+                # Retire uniquement le gestionnaire donné (comme Node.js).
+                em.handlers[name] = [(h, o) for (h, o) in em.handlers[name] if h is not fn]
             return True
 
         return {
@@ -3165,7 +3176,7 @@ class Interpreter:
             "on":            lambda em, name, fn: _on(em, name, fn, False),
             "once":          lambda em, name, fn: _on(em, name, fn, True),
             "emit":          _emit,
-            "off":           _off,
+            "off":           lambda em, name, fn=None: _off(em, name, fn),
             "names":         lambda em: OktopiosList(list(em.handlers.keys())),
             "listenerCount": lambda em, name: len(em.handlers.get(str(name), [])),
             "clear":         lambda em: (em.handlers.clear(), True)[1],
@@ -4019,6 +4030,33 @@ class Interpreter:
             else:
                 raise Exception(Fore.CYAN + "[Erreur] range() attend 1 à 3 arguments" + Style.RESET_ALL)
             return OktopiosList(list(seq))
+        # Conversions globales usuelles (comme en Python : int/float/str/bool).
+        if name == "int":
+            if not args:
+                return 0
+            v = args[0]
+            if isinstance(v, bool):
+                return 1 if v else 0
+            if isinstance(v, str):
+                return int(v.strip(), 0) if v.strip().lower().startswith(("0x", "0b", "0o")) else int(float(v))
+            return int(v)
+        if name == "float":
+            if not args:
+                return 0.0
+            return float(args[0])
+        if name == "str":
+            if not args:
+                return ""
+            v = args[0]
+            if isinstance(v, bool):
+                return "true" if v else "false"
+            if v is None:
+                return "null"
+            return str(v)
+        if name == "bool":
+            if not args:
+                return False
+            return self.is_truthy(args[0])
 
         raise Exception(Fore.CYAN + f"[Erreur] Fonction inconnue : {name}" + did_you_mean(name, self._name_candidates() + list(_LEXER_KEYWORDS.keys())) + Style.RESET_ALL)
 

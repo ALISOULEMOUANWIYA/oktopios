@@ -1434,3 +1434,69 @@ def test_window_namespace_registered():
     assert "Window" in it.native_funcs
     for fn in ("new", "label", "button", "entry", "run"):
         assert fn in it.native_funcs["Window"]
+
+
+# ── Corrections remontées par le site (maps, conversions, print, Event.off) ───
+
+def test_map_mutation_visible_everywhere(capsys):
+    # Régression : une clé ajoutée après création doit être visible partout
+    # (in / for / Map.has / Map.size), pas seulement en lecture indexée.
+    code = (
+        'inject Map\n'
+        'var m = {"a": 1}\n'
+        'm["b"] = 2\n'
+        'print("b" in m)\n'
+        'print(Map.has(m, "b"))\n'
+        'print(Map.size(m))\n'
+        'var ks = []\n'
+        'for (k in m) { ks = ks + [k] }\n'
+        'print(ks)\n'
+    )
+    assert out(code, capsys) == "true\ntrue\n2\n['a', 'b']"
+
+
+def test_global_conversions(capsys):
+    code = (
+        'print(int("42"))\n'
+        'print(int(3.9))\n'
+        'print(float("2.5"))\n'
+        'print(str(true))\n'
+        'print(str(null))\n'
+        'print(bool(0))\n'
+        'print(bool("x"))\n'
+    )
+    assert out(code, capsys) == "42\n3\n2.5\ntrue\nnull\nfalse\ntrue"
+
+
+def test_print_inside_lambda(capsys):
+    code = (
+        'var f = lambda(x) => print("valeur: " + x)\n'
+        'f(42)\n'
+    )
+    assert out(code, capsys) == "valeur: 42"
+
+
+def test_event_off_single_handler(capsys):
+    code = (
+        'inject Event\n'
+        'var c = [0]\n'
+        'fun ha(v: any): any { c = [c[0] + 1] return null }\n'
+        'fun hb(v: any): any { c = [c[0] + 100] return null }\n'
+        'var bus = Event.create()\n'
+        'Event.on(bus, "e", ha)\n'
+        'Event.on(bus, "e", hb)\n'
+        'Event.off(bus, "e", ha)\n'      # retire seulement ha
+        'Event.emit(bus, "e", 1)\n'
+        'print(c[0])\n'                  # seul hb : 100
+        'print(Event.listenerCount(bus, "e"))\n'
+    )
+    assert out(code, capsys) == "100\n1"
+
+
+def test_sync_handle_repr(capsys):
+    code = (
+        'inject Sync\n'
+        'print(Sync.mutex())\n'
+        'print(Sync.semaphore(2))\n'
+    )
+    assert out(code, capsys) == "<Sync.mutex>\n<Sync.semaphore>"

@@ -1277,6 +1277,27 @@ class Parser:
         return self.parse_postfix(expr)  # ← appel indispensable pour supporter noms[0]
 
     def parse_primary(self):
+        # `print(...)` utilisable comme EXPRESSION (ex. corps d'une lambda :
+        # `lambda(x) => print(x)`). Renvoie null. En position d'instruction,
+        # c'est statement() qui intercepte PRINT avant d'arriver ici.
+        if self.match(TokenType.PRINT):
+            return self.print_stmt()
+        # Conversions globales : int(x)/float(x)/bool(x)/string(x). Ces noms sont
+        # des jetons de TYPE ; on les accepte comme fonctions de conversion
+        # lorsqu'ils sont suivis de '(' (sinon ils restent des annotations).
+        _conv = {TokenType.INT: "int", TokenType.FLOAT: "float",
+                 TokenType.BOOL: "bool", TokenType.STRING: "str"}
+        if self.peek().type in _conv and self.peek_next().type == TokenType.LPAREN:
+            conv_name = _conv[self.peek().type]
+            self.advance()                       # consomme le jeton de type
+            self.consume(TokenType.LPAREN, "'(' attendu")
+            args = []
+            if not self.check(TokenType.RPAREN):
+                args.append(self.expression())
+                while self.match(TokenType.COMMA):
+                    args.append(self.expression())
+            self.consume(TokenType.RPAREN, "')' attendu après les arguments")
+            return FuncCall(name=conv_name, arguments=args)
         if self.match(TokenType.NEW):
             class_name_token = self.consume(TokenType.ID, "Nom de classe attendu après 'new'")
             self.consume(TokenType.LPAREN, "Attendu '(' après le nom de classe")
