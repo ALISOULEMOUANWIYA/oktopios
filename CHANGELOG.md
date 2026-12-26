@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.29.0] — Opérations binaires (bit à bit) dans `Math`
+
+### Ajouté
+- **`Math.xor`, `Math.band`, `Math.bor`, `Math.bnot`, `Math.shl`, `Math.shr`** :
+  opérations bit à bit sur les entiers (ou, et, ou-exclusif, non, décalages).
+  Nécessaires au chiffrement XOR et aux manipulations de bits (base du paquet
+  `oktopios-security`).
+
 ## [0.28.0] — Namespace `Net` (sockets/DNS) + Hash hexadécimal
 
 ### Ajouté

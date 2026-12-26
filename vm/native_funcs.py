@@ -2147,6 +2147,13 @@ NativeFuncs = {
         "factorial": lambda x: math.factorial(int(x)),
         "gcd": lambda a, b: math.gcd(int(a), int(b)),
         "lcm": lambda a, b: abs(int(a) * int(b)) // math.gcd(int(a), int(b)) if int(a) and int(b) else 0,
+        # Opérations binaires (bit à bit) sur des entiers
+        "xor": lambda a, b: int(a) ^ int(b),
+        "band": lambda a, b: int(a) & int(b),
+        "bor": lambda a, b: int(a) | int(b),
+        "bnot": lambda a: ~int(a),
+        "shl": lambda a, n: int(a) << int(n),
+        "shr": lambda a, n: int(a) >> int(n),
         "hypot": lambda x, y: math.hypot(x, y),
         "log": lambda x, base=None: math.log(x, base) if base is not None else math.log(x),
         "log2": lambda x: math.log2(x),
