@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.28.0] — Namespace `Net` (sockets/DNS) + Hash hexadécimal
+
+### Ajouté
+- **`Net`** : primitives réseau bas niveau (socket, stdlib) — `tcpConnect`,
+  `isPortOpen`/`scanPort`, `resolveDns`, `reverseDns`, `hostname`, `localIp`,
+  `grabBanner`, `serviceName`, `servicePort`. Base du futur paquet
+  `oktopios-security`. ⚠️ Scan réservé à `localhost` / cibles autorisées.
+- **`Hash.hexEncode`** / **`Hash.hexDecode`** : encodage/décodage hexadécimal
+  (utile pour XOR, empreintes, crypto pédagogique).
+
 ## [0.27.0] — Corrections remontées par Oktopios Learn
 
 ### Corrigé

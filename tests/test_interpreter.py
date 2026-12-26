@@ -1500,3 +1500,22 @@ def test_sync_handle_repr(capsys):
         'print(Sync.semaphore(2))\n'
     )
     assert out(code, capsys) == "<Sync.mutex>\n<Sync.semaphore>"
+
+
+def test_net_basics(capsys):
+    code = (
+        'inject Net\n'
+        'print(Net.resolveDns("localhost"))\n'   # 127.0.0.1
+        'print(Net.serviceName(80))\n'           # http
+        'print(Net.tcpConnect("127.0.0.1", 1, 0.3))\n'  # false (port 1 fermé)
+    )
+    assert out(code, capsys) == "127.0.0.1\nhttp\nfalse"
+
+
+def test_hash_hex(capsys):
+    code = (
+        'inject Hash\n'
+        'print(Hash.hexEncode("AB"))\n'   # 4142
+        'print(Hash.hexDecode("4142"))\n' # AB
+    )
+    assert out(code, capsys) == "4142\nAB"

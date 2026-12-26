@@ -3072,6 +3072,12 @@ NativeFuncs.update(_NativeDSAFuncs)
 from . native_nn import NativeNNFuncs as _NativeNNFuncs
 from . native_viz import NativeVizFuncs as _NativeVizFuncs
 from . native_db import NativeDbFuncs as _NativeDbFuncs
+from . native_net import NativeNetFuncs as _NativeNetFuncs
 NativeFuncs.update(_NativeNNFuncs)
 NativeFuncs.update(_NativeVizFuncs)
 NativeFuncs.update(_NativeDbFuncs)
+NativeFuncs.update(_NativeNetFuncs)
+
+# Encodage/décodage hexadécimal (utile pour crypto/XOR dans oktopios-security).
+NativeFuncs["Hash"]["hexEncode"] = lambda s: str(s).encode("utf-8").hex()
+NativeFuncs["Hash"]["hexDecode"] = lambda s: bytes.fromhex(str(s)).decode("utf-8", "replace")
