@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.26.0] — Deep learning, graphiques, tortue, fenêtres, MongoDB
+
+### Ajouté — nouveaux namespaces natifs
+- **`NN`** (deep learning) : perceptron multicouche **en pur Python** (aucune
+  dépendance requise). `new([entrées, cachées…, sorties])`, `train`
+  (rétropropagation), `predict`, `loss`, `layers`. Apprend par ex. le XOR.
+- **`Chart`** : graphiques rendus en **SVG** sans dépendance — `bar`, `line`,
+  `pie`, `scatter`, `save`.
+- **`Turtle`** : graphisme tortue → SVG — `new`, `forward`/`backward`,
+  `left`/`right`, `penUp`/`penDown`, `goto`, `setColor`/`setWidth`, `toSVG`,
+  `save`.
+- **`Window`** : fenêtres graphiques via **Tkinter** (bibliothèque standard) —
+  `new`, `label`, `button` (clic → fonction Oktopios), `entry`/`entryValue`,
+  `alert`, `run`, `close`.
+- **`Mongo`** : MongoDB via `pymongo` (extra `pip install oktopios[mongo]`) —
+  `connect`, `database`, `collection`, `insert`/`insertMany`, `find`/`findOne`,
+  `update`/`updateMany`, `delete`/`deleteMany`, `count`, `drop`, `close`.
+  Message clair si `pymongo` absent.
+
+### Extras
+- Nouveaux extras optionnels : `mongo` (pymongo) et `nn` (numpy, accélération
+  facultative — `NN` fonctionne sans). `all` les inclut.
+
 ## [0.25.0] — Structures de données, algorithmes, événements, synchronisation
 
 ### Ajouté — nouveaux namespaces natifs (bibliothèque standard)

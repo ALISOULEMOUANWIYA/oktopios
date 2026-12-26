@@ -35,7 +35,7 @@ if os.path.exists("README.md"):
 
 setup(
     name="oktopios",
-    version="0.25.0",
+    version="0.26.0",
     description="Oktopios - un langage de programmation moderne, expressif et bio-inspire",
     long_description=long_description,
     long_description_content_type="text/markdown",
@@ -57,10 +57,14 @@ setup(
         "recognition": ["opencv-contrib-python-headless>=4.8", "librosa>=0.10", "soundfile>=0.12"],
         # IAModule (Ollama/DeepSeek/StarCoder)
         "ia": ["requests>=2.31"],
+        # Mongo (base NoSQL)
+        "mongo": ["pymongo>=4.6"],
+        # NN (deep learning) : accélération numpy facultative (fonctionne sans)
+        "nn": ["numpy>=1.24"],
         # Tout d'un coup, pour les fanatiques qui veulent tout essayer
         "all": ["psutil>=5.9", "openpyxl>=3.1", "pymysql>=1.1",
                 "opencv-contrib-python-headless>=4.8", "librosa>=0.10", "soundfile>=0.12",
-                "requests>=2.31"],
+                "requests>=2.31", "pymongo>=4.6", "numpy>=1.24"],
     },
     entry_points={
         "console_scripts": [

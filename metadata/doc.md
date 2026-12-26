@@ -357,3 +357,44 @@ Sync.lock(m)
 Sync.unlock(m)
 // aussi : semaphore(n)/acquire/release, barrier(n)/wait, signal()/set/clear/waitSignal
 ```
+
+## Deep learning, graphiques, tortue, fenêtres, MongoDB
+
+```okp
+// Réseau de neurones (deep learning) — pur Python, aucune dépendance
+inject NN
+var reseau = NN.new([2, 4, 1])       // 2 entrées, couche cachée 4, 1 sortie
+var X = [[0,0],[0,1],[1,0],[1,1]]
+var Y = [[0],[1],[1],[0]]            // XOR
+NN.train(reseau, X, Y, 4000, 0.5)
+print(NN.predict(reseau, [1, 0]))    // ~ [0.9...]
+// (évitez le nom de variable `net` : c'est un mot-clé réservé)
+
+// Graphiques → SVG (style matplotlib, sans dépendance)
+inject Chart
+var svg = Chart.bar(["Lun","Mar","Mer"], [3, 7, 5], "Ventes")
+Chart.save(svg, "ventes.svg")
+// aussi : Chart.line(valeurs), Chart.pie(labels, valeurs), Chart.scatter(points)
+
+// Dessin tortue → SVG
+inject Turtle
+var t = Turtle.new(300, 300)
+for (i in [1,2,3,4]) { Turtle.forward(t, 80) Turtle.left(t, 90) }   // carré
+Turtle.save(t, "carre.svg")
+
+// Fenêtres graphiques (Tkinter, bibliothèque standard)
+inject Window
+fun bonjour(): any { Window.alert(w, "Salut 🐙") return null }
+var w = Window.new("Ma fenêtre", 320, 200)
+Window.label(w, "Bienvenue")
+Window.button(w, "Cliquez", bonjour)   // bonjour() appelée au clic
+Window.run(w)                           // boucle d'événements (bloquant)
+
+// MongoDB (pip install oktopios[mongo])
+inject Mongo
+var cli = Mongo.connect("mongodb://localhost:27017")
+var col = Mongo.collection(Mongo.database(cli, "test"), "users")
+Mongo.insert(col, { "nom": "Awa", "age": 20 })
+print(Mongo.find(col, { "age": 20 }))
+Mongo.close(cli)
+```

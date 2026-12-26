@@ -1365,3 +1365,72 @@ def test_event_once(capsys):
         'print(Event.listenerCount(bus, "x"))\n'
     )
     assert out(code, capsys) == "[1]\n0"
+
+
+# ── Vague 2 : deep learning (NN), graphiques (Chart), tortue (Turtle), Mongo ──
+
+def test_nn_learns_xor(capsys):
+    code = (
+        'inject NN\n'
+        'var reseau = NN.new([2, 4, 1], 42)\n'
+        'var X = [[0,0],[0,1],[1,0],[1,1]]\n'
+        'var Y = [[0],[1],[1],[0]]\n'
+        'var perte = NN.train(reseau, X, Y, 3000, 0.5)\n'
+        'print(perte < 0.05)\n'
+        'var a = NN.predict(reseau, [0,0])\n'
+        'var b = NN.predict(reseau, [1,0])\n'
+        'print(a[0] < 0.2)\n'
+        'print(b[0] > 0.8)\n'
+    )
+    assert out(code, capsys) == "true\ntrue\ntrue"
+
+
+def test_chart_svg(capsys):
+    code = (
+        'inject Chart\n'
+        'inject String\n'
+        'var bar = Chart.bar(["A","B"], [3, 7], "T")\n'
+        'print(String.contains(bar, "<rect") and String.contains(bar, "</svg>"))\n'
+        'print(String.contains(Chart.line([1,2,3], ""), "<polyline"))\n'
+        'print(String.contains(Chart.pie(["x","y"], [1,1]), "<path"))\n'
+    )
+    assert out(code, capsys) == "true\ntrue\ntrue"
+
+
+def test_turtle_svg(capsys):
+    code = (
+        'inject Turtle\n'
+        'inject String\n'
+        'var t = Turtle.new(100, 100)\n'
+        'for (i in [1,2,3,4]) { Turtle.forward(t, 40) Turtle.left(t, 90) }\n'
+        'var svg = Turtle.toSVG(t)\n'
+        'print(String.contains(svg, "<line"))\n'
+    )
+    assert out(code, capsys) == "true"
+
+
+def test_mongo_graceful_without_pymongo(capsys):
+    # Sans pymongo installé, Mongo.connect doit lever une erreur claire.
+    import pytest
+    try:
+        import pymongo  # noqa: F401
+        pytest.skip("pymongo installé : le chemin d'erreur gracieuse ne s'applique pas")
+    except ImportError:
+        pass
+    import vm.interpreter as I
+    it = I.Interpreter()
+    assert "Mongo" in it.native_funcs
+    try:
+        it.native_funcs["Mongo"]["connect"]("mongodb://localhost")
+        assert False, "aurait dû lever ImportError"
+    except Exception as e:
+        assert "pymongo" in str(e)
+
+
+def test_window_namespace_registered():
+    # On ne crée pas de fenêtre (bloquant/GUI) ; on vérifie l'enregistrement.
+    import vm.interpreter as I
+    it = I.Interpreter()
+    assert "Window" in it.native_funcs
+    for fn in ("new", "label", "button", "entry", "run"):
+        assert fn in it.native_funcs["Window"]

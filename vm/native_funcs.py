@@ -3067,3 +3067,11 @@ NativeFuncs = {
 # ---------------------------------------------------------------------------
 from . native_dsa import NativeDSAFuncs as _NativeDSAFuncs
 NativeFuncs.update(_NativeDSAFuncs)
+
+# Deep learning (NN), graphiques/tortue SVG (Chart, Turtle), MongoDB (Mongo).
+from . native_nn import NativeNNFuncs as _NativeNNFuncs
+from . native_viz import NativeVizFuncs as _NativeVizFuncs
+from . native_db import NativeDbFuncs as _NativeDbFuncs
+NativeFuncs.update(_NativeNNFuncs)
+NativeFuncs.update(_NativeVizFuncs)
+NativeFuncs.update(_NativeDbFuncs)

@@ -161,6 +161,9 @@ class Interpreter:
         # Namespace `Event` : émetteur d'événements (on/once/emit/off). Les
         # gestionnaires sont des fonctions Oktopios, appelées via leur .call().
         self.native_funcs["Event"] = self._build_event_namespace()
+        # Namespace `Window` : fenêtres graphiques (Tkinter, bibliothèque
+        # standard). Les clics de bouton appellent des fonctions Oktopios.
+        self.native_funcs["Window"] = self._build_window_namespace()
         self.variables = {}
         self.checkargMeth = {}
         self.fieldsMeth = {}
@@ -3166,6 +3169,76 @@ class Interpreter:
             "names":         lambda em: OktopiosList(list(em.handlers.keys())),
             "listenerCount": lambda em, name: len(em.handlers.get(str(name), [])),
             "clear":         lambda em: (em.handlers.clear(), True)[1],
+        }
+
+    def _build_window_namespace(self):
+        """Namespace `Window` : fenêtres graphiques via Tkinter (stdlib).
+          var w = Window.new("Bonjour", 320, 200)
+          Window.label(w, "Salut 🐙")
+          Window.button(w, "OK", maFonction)   // maFonction() appelée au clic
+          Window.run(w)                          // boucle d'événements (bloquant)
+        Tkinter nécessite un environnement graphique ; sans affichage, `new`
+        lève une erreur claire."""
+
+        def _tk():
+            try:
+                import tkinter as tk
+                from tkinter import messagebox as mb
+                return tk, mb
+            except Exception as e:
+                raise ImportError(
+                    "Tkinter n'est pas disponible dans cet environnement "
+                    f"(pas d'affichage graphique ?) : {e}"
+                )
+
+        def _new(title="Oktopios", width=400, height=300):
+            tk, _ = _tk()
+            root = tk.Tk()
+            root.title(str(title))
+            root.geometry(f"{int(width)}x{int(height)}")
+            return root
+
+        def _label(win, text):
+            tk, _ = _tk()
+            w = tk.Label(win, text=str(text))
+            w.pack(pady=4)
+            return w
+
+        def _button(win, text, handler):
+            tk, _ = _tk()
+
+            def _on_click():
+                try:
+                    handler.call(self, [])
+                except AttributeError:
+                    pass
+            w = tk.Button(win, text=str(text), command=_on_click)
+            w.pack(pady=4)
+            return w
+
+        def _entry(win, placeholder=""):
+            tk, _ = _tk()
+            e = tk.Entry(win)
+            if placeholder:
+                e.insert(0, str(placeholder))
+            e.pack(pady=4)
+            return e
+
+        def _alert(win, message, title="Info"):
+            _, mb = _tk()
+            mb.showinfo(str(title), str(message))
+            return True
+
+        return {
+            "new":        _new,
+            "label":      _label,
+            "button":     _button,
+            "entry":      _entry,
+            "entryValue": lambda e: e.get(),
+            "setTitle":   lambda win, t: (win.title(str(t)), True)[1],
+            "alert":      _alert,
+            "run":        lambda win: (win.mainloop(), True)[1],
+            "close":      lambda win: (win.destroy(), True)[1],
         }
 
     def _build_matrix_namespace(self):
