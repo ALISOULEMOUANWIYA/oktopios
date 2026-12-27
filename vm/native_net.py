@@ -51,17 +51,31 @@ def _grab_banner(host, port, timeout=1.0):
         with _socket.create_connection((str(host), int(port)), timeout=float(timeout)) as s:
             s.settimeout(float(timeout))
             data = s.recv(256)
-            texte = data.decode("utf-8", "replace").strip()
+            texte = data.decode("utf-8", "replace")
+            # Retire les octets non imprimables (ex. les \x00 d'un handshake
+            # binaire MySQL) pour renvoyer une bannière lisible.
+            texte = "".join(ch for ch in texte if ch.isprintable() or ch in "\t\n\r").strip()
             return texte or None
     except Exception:
         return None
+
+
+# Table de repli : certains systèmes (Windows notamment) n'ont pas tous ces
+# ports dans leur fichier `services`, donc getservbyport renvoie une erreur.
+_COMMON_SERVICES = {
+    21: "ftp", 22: "ssh", 23: "telnet", 25: "smtp", 53: "dns", 80: "http",
+    110: "pop3", 143: "imap", 443: "https", 465: "smtps", 587: "smtp",
+    993: "imaps", 995: "pop3s", 3306: "mysql", 3389: "rdp", 5432: "postgresql",
+    6379: "redis", 8000: "http-alt", 8080: "http-proxy", 8443: "https-alt",
+    27017: "mongodb",
+}
 
 
 def _service_name(port):
     try:
         return _socket.getservbyport(int(port))
     except Exception:
-        return None
+        return _COMMON_SERVICES.get(int(port))
 
 
 def _service_port(name):

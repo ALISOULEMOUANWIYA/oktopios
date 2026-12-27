@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.31.1] — Affichage cohérent des maps/listes + Net (services, bannières)
+
+### Corrigé
+- **`print` d'une map ou d'une liste affiche `true`/`false`/`null`** (et non
+  `True`/`False`/`None`), de façon récursive — cohérent avec `print(true)` et la
+  concaténation. Ex. `print({ "ok": true, "x": null })` → `{'ok': true, 'x': null}`.
+- **`Net.serviceName(port)`** : table de repli pour les ports courants (mysql,
+  https, ssh, postgresql, mongodb…) quand le système ne les référence pas (cas
+  fréquent sous Windows) — `serviceName(3306)` renvoie `"mysql"`.
+- **`Net.grabBanner`** filtre les octets non imprimables (ex. les `\x00` d'un
+  handshake binaire) et renvoie une bannière lisible.
+
 ## [0.31.0] — Templates échappés par défaut (anti-XSS)
 
 ### Sécurité / changement de comportement

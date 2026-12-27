@@ -1521,6 +1521,12 @@ def test_hash_hex(capsys):
     assert out(code, capsys) == "4142\nAB"
 
 
+def test_print_collection_bool_null(capsys):
+    # Les maps/listes affichent true/false/null (pas True/False/None).
+    assert out('print([true, false, null, 1])', capsys) == "[true, false, null, 1]"
+    assert out('print({ "ok": true, "x": null })', capsys) == "{'ok': true, 'x': null}"
+
+
 def test_template_autoescape(capsys):
     # {{var}} échappe le HTML (anti-XSS) ; {{{var}}} et Template.raw insèrent brut.
     code = (

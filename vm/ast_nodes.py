@@ -672,6 +672,25 @@ class ListLiteral(Expr):
         self.column = column  # 🔹 Ajouter la ligne du code source
 
 
+def okp_repr(v):
+    """Représentation « façon Oktopios » d'une valeur : true/false/null au lieu
+    de True/False/None, récursivement dans les listes et les maps. Les chaînes
+    gardent leurs guillemets (comme en Python)."""
+    if v is True:
+        return "true"
+    if v is False:
+        return "false"
+    if v is None:
+        return "null"
+    if isinstance(v, str):
+        return repr(v)
+    if isinstance(v, (OktopiosList, list, tuple)):
+        return "[" + ", ".join(okp_repr(x) for x in v) + "]"
+    if isinstance(v, dict):   # OktopiosMap et littéraux de map
+        return "{" + ", ".join(okp_repr(k) + ": " + okp_repr(val) for k, val in dict(v).items()) + "}"
+    return str(v)
+
+
 @dataclass
 class OktopiosList(list):
     def __init__(self, elements=None):
@@ -720,10 +739,10 @@ class OktopiosList(list):
         self.elements.clear()
 
     def __str__(self):
-        return str(self.elements)
+        return okp_repr(self.elements)
 
     def __repr__(self):
-        return repr(self.elements)
+        return okp_repr(self.elements)
 
 
 # ---- NativeTypes.py ou directement dans interpreter.py ----
@@ -789,9 +808,9 @@ class OktopiosMap(dict):
         else:
             raise Exception(f"[Erreur] Méthode inconnue '{method_name}' pour OktopiosMap")
 
-    # --- Pour un affichage lisible ---
+    # --- Pour un affichage lisible (true/false/null façon Oktopios) ---
     def __repr__(self):
-        return repr(dict(self))
+        return okp_repr(dict(self))
 
 
 @dataclass
