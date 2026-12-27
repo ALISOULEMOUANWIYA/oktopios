@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.30.0] — Bases de données externes MySQL/MariaDB (XAMPP, O2switch)
+
+### Ajouté
+- **`DataImport.execSQL` parle à MySQL/MariaDB**, pas seulement à SQLite. Son 1ᵉʳ
+  argument accepte désormais **soit** un chemin SQLite (chaîne, comportement
+  inchangé), **soit** un descripteur de connexion MySQL (map). Même API :
+  `SELECT` → liste de maps, `INSERT` → id généré, autres → lignes affectées ;
+  placeholders `?` traduits automatiquement. Connexions réutilisées (cache).
+- **`DataImport.mysql(host, user, password, database, port?)`** : construit le
+  descripteur de connexion à passer à `execSQL` (et à l'ORM/au framework) :
+  ```okp
+  var db = DataImport.mysql("127.0.0.1", "root", "", "ma_base")
+  DataImport.execSQL(db, "SELECT * FROM users WHERE age > ?", [18])
+  ```
+  Nécessite `pymysql` (extra `pip install oktopios[data]`).
+
 ## [0.29.0] — Opérations binaires (bit à bit) dans `Math`
 
 ### Ajouté

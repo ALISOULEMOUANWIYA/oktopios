@@ -172,26 +172,89 @@ def _read_sql(path, query="SELECT name FROM sqlite_master WHERE type='table'"):
     return _wrap_rows(rows)
 
 
-def _exec_sql(path, sql, params=None):
-    """Exécute une instruction SQLite paramétrée avec commit.
+def _normalise_params(params):
+    if params is None:
+        return []
+    if isinstance(params, (list, tuple)):
+        return list(params)
+    if hasattr(params, "__iter__") and not isinstance(params, (str, bytes)):
+        return list(params)
+    return [params]
 
-    - SELECT / PRAGMA  -> renvoie la liste des lignes (list de Map)
-    - INSERT            -> commit puis renvoie l'identifiant de la ligne créée
-      (lastrowid) — pratique pour un ORM (save renvoie le nouvel id)
-    - UPDATE/DELETE/CREATE... -> commit puis renvoie le nombre de lignes
-      affectées (rowcount)
+
+# Cache de connexions MySQL/MariaDB, indexé par (host, user, mdp, base, port).
+_mysql_conn_cache = {}
+
+
+def _is_mysql_dsn(db):
+    """Un descripteur MySQL est un map avec driver == 'mysql' (ou 'mariadb')."""
+    return isinstance(db, dict) and str(db.get("driver", "")).lower() in ("mysql", "mariadb")
+
+
+def _mysql_connection(dsn):
+    if _pymysql is None:
+        raise ImportError(
+            "pymysql n'est pas installé. Lancez : pip install oktopios[data] "
+            "(ou : pip install pymysql) pour parler à MySQL/MariaDB (XAMPP, O2switch…)."
+        )
+    key = (str(dsn.get("host", "127.0.0.1")), str(dsn.get("user", "root")),
+           str(dsn.get("password", "")), str(dsn.get("database", "")),
+           int(dsn.get("port", 3306)))
+    conn = _mysql_conn_cache.get(key)
+    if conn is not None:
+        try:
+            conn.ping(reconnect=True)
+            return conn
+        except Exception:
+            _mysql_conn_cache.pop(key, None)
+    conn = _pymysql.connect(
+        host=key[0], user=key[1], password=key[2],
+        database=key[3] or None, port=key[4],
+        cursorclass=_pymysql.cursors.DictCursor,
+        autocommit=True, charset="utf8mb4",
+    )
+    _mysql_conn_cache[key] = conn
+    return conn
+
+
+def _to_mysql_sql(sql):
+    """Convertit le SQL style SQLite (placeholders `?`) vers le style pymysql
+    (`%s`). On protège d'abord les `%` littéraux (paramstyle 'format')."""
+    return sql.replace("%", "%%").replace("?", "%s")
+
+
+def _exec_mysql(dsn, sql, params=None):
+    conn = _mysql_connection(dsn)
+    p = _normalise_params(params)
+    with conn.cursor() as cur:
+        cur.execute(_to_mysql_sql(sql), p)
+        low = sql.lstrip().lower()
+        if low.startswith("select") or low.startswith("show") or low.startswith("describe"):
+            return _OktopiosList([_OktopiosMap(dict(r)) for r in cur.fetchall()])
+        if low.startswith("insert"):
+            return cur.lastrowid
+        return cur.rowcount
+
+
+def _exec_sql(path, sql, params=None):
+    """Exécute une instruction SQL paramétrée avec commit.
+
+    `path` (1er argument) choisit la base :
+      - une CHAÎNE  -> fichier SQLite (comportement historique)
+      - un MAP {driver:"mysql", host, user, password, database, port}
+        -> serveur MySQL/MariaDB externe (XAMPP, O2switch…), via pymysql.
+
+    - SELECT / PRAGMA / SHOW -> renvoie la liste des lignes (list de Map)
+    - INSERT                 -> renvoie l'identifiant de la ligne créée (lastrowid)
+    - UPDATE/DELETE/CREATE... -> renvoie le nombre de lignes affectées (rowcount)
 
     `params` (liste) alimente les placeholders `?` — évite l'injection SQL :
         execSQL(db, "UPDATE users SET age = ? WHERE name = ?", [31, "Awa"])
     """
-    if params is None:
-        p = []
-    elif isinstance(params, (list, tuple)):
-        p = list(params)
-    elif hasattr(params, "__iter__") and not isinstance(params, (str, bytes)):
-        p = list(params)
-    else:
-        p = [params]
+    # Routage MySQL/MariaDB si `path` est un descripteur de connexion.
+    if _is_mysql_dsn(path):
+        return _exec_mysql(path, sql, params)
+    p = _normalise_params(params)
     conn = _sqlite3.connect(path)
     conn.row_factory = _sqlite3.Row
     try:
@@ -2429,7 +2492,14 @@ NativeFuncs = {
         "writeSQL":   lambda path, table, data: _write_sql(path, table, data),
         "writeMySQL": lambda host, user, password, database, table, data, port=3306: _write_mysql(host, user, password, database, table, data, port),
         # SQL paramétré avec commit : UPDATE/DELETE/CREATE + SELECT sûr (anti-injection)
+        # `path` = chemin SQLite OU descripteur MySQL (voir DataImport.mysql).
         "execSQL":    lambda path, sql, params=None: _exec_sql(path, sql, params),
+        # Descripteur de connexion MySQL/MariaDB (XAMPP, O2switch…) à passer
+        # comme 1er argument d'execSQL (et à l'ORM/au framework à la place d'un
+        # chemin SQLite) :  DataImport.mysql("127.0.0.1", "root", "", "ma_base")
+        "mysql":      lambda host, user, password, database, port=3306: _OktopiosMap({
+                          "driver": "mysql", "host": host, "user": user,
+                          "password": password, "database": database, "port": port}),
     },
     "Recognize": {
         "textNormalize":   lambda s: _text_normalize(s),

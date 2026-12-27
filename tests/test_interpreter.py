@@ -1519,3 +1519,41 @@ def test_hash_hex(capsys):
         'print(Hash.hexDecode("4142"))\n' # AB
     )
     assert out(code, capsys) == "4142\nAB"
+
+
+def test_dataimport_mysql_descriptor(capsys):
+    # DataImport.mysql renvoie un descripteur de connexion (map).
+    code = (
+        'inject DataImport\n'
+        'var d = DataImport.mysql("h", "u", "p", "base", 3307)\n'
+        'print(d["driver"])\n'
+        'print(d["host"])\n'
+        'print(d["port"])\n'
+    )
+    assert out(code, capsys) == "mysql\nh\n3307"
+
+
+def test_execsql_mysql_live():
+    # Test réel contre un MySQL/MariaDB local (XAMPP). Ignoré si indisponible.
+    import pytest
+    try:
+        import pymysql
+    except ImportError:
+        pytest.skip("pymysql non installé")
+    try:
+        c = pymysql.connect(host="127.0.0.1", user="root", password="",
+                            port=3306, connect_timeout=2, autocommit=True)
+    except Exception:
+        pytest.skip("aucun serveur MySQL local joignable")
+    c.cursor().execute("CREATE DATABASE IF NOT EXISTS oktopios_ci_test")
+    c.close()
+    from vm.native_funcs import _exec_sql
+    dsn = {"driver": "mysql", "host": "127.0.0.1", "user": "root",
+           "password": "", "database": "oktopios_ci_test", "port": 3306}
+    _exec_sql(dsn, "DROP TABLE IF EXISTS t_ci", [])
+    _exec_sql(dsn, "CREATE TABLE t_ci (id INTEGER PRIMARY KEY AUTO_INCREMENT, n TEXT)", [])
+    rid = _exec_sql(dsn, "INSERT INTO t_ci (n) VALUES (?)", ["x"])
+    assert rid == 1
+    rows = list(_exec_sql(dsn, "SELECT n FROM t_ci WHERE id = ?", [1]))
+    assert rows[0]["n"] == "x"
+    _exec_sql(dsn, "DROP TABLE IF EXISTS t_ci", [])
