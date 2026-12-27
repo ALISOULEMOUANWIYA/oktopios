@@ -1521,6 +1521,17 @@ def test_hash_hex(capsys):
     assert out(code, capsys) == "4142\nAB"
 
 
+def test_concat_bool_null_rendering(capsys):
+    # Régression : "x " + true doit donner "x true" (pas "x True"), idem false/null.
+    code = (
+        'print("a " + true)\n'
+        'print("b " + false)\n'
+        'print("c " + null)\n'
+        'print(true + " d")\n'
+    )
+    assert out(code, capsys) == "a true\nb false\nc null\ntrue d"
+
+
 def test_dataimport_mysql_descriptor(capsys):
     # DataImport.mysql renvoie un descripteur de connexion (map).
     code = (

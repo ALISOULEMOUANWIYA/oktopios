@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.30.1] — Concaténation de `bool`/`null` cohérente
+
+### Corrigé
+- `"x " + true` donne `"x true"` (et `false`/`null`), au lieu de l'affichage
+  Python `True`/`False`/`None`. La concaténation chaîne + valeur suit désormais
+  le même rendu que `print` (remonté par Oktopios Learn, visible p.ex. sur
+  `"faite=" + t.faite` dans l'ORM).
+
 ## [0.30.0] — Bases de données externes MySQL/MariaDB (XAMPP, O2switch)
 
 ### Ajouté

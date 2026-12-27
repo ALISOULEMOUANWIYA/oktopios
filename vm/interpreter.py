@@ -3368,6 +3368,17 @@ class Interpreter:
     def is_callable(self, obj):
         return isinstance(obj, (UserFunction, LambdaFunction)) or callable(obj)
 
+    def _okp_str(self, v):
+        """Rend une valeur en texte « façon Oktopios » : true/false/null au lieu
+        de True/False/None (Python). Utilisé pour print ET la concaténation."""
+        if v is True:
+            return "true"
+        if v is False:
+            return "false"
+        if v is None:
+            return "null"
+        return str(v)
+
     def evaluate_binary_op(self, expr):
         if expr.operator == TokenType.NOT_LIKE or expr.operator == TokenType.NOT_IN :
             op_type = expr.operator
@@ -3415,9 +3426,9 @@ class Interpreter:
             return self.is_truthy(left) or self.is_truthy(right)
         elif op_type == TokenType.PLUS:
             if isinstance(left, str) and not isinstance(right, str):
-                return left + str(right)
+                return left + self._okp_str(right)
             elif not isinstance(left, str) and isinstance(right, str):
-                return str(left) + right
+                return self._okp_str(left) + right
             # Concaténation de listes : renvoyer une OktopiosList (indexable),
             # car list.__add__ renverrait une liste Python brute non indexable.
             if isinstance(left, (OktopiosList, list)) and isinstance(right, (OktopiosList, list)):
