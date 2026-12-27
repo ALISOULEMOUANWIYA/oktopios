@@ -1896,6 +1896,33 @@ _TEMPLATE_RE = _re.compile(r'\{\{\s*(\w+)(?:\s*\|\s*([^}]*))?\s*\}\}')
 _EACH_OPEN_RE = _re.compile(r'\{\{\s*#each\s+(\w+)\s*\}\}')
 _EACH_ANY_OPEN_RE = _re.compile(r'\{\{\s*#each\s+\w+\s*\}\}')
 _EACH_CLOSE_RE = _re.compile(r'\{\{\s*/each\s*\}\}')
+# Substitution : {{{var}}} = HTML brut (opt-out), {{var}} / {{var|défaut}} =
+# échappé HTML par défaut (anti-XSS). Le triple est testé en premier.
+_SUBST_RE = _re.compile(
+    r'\{\{\{\s*(\w+)\s*\}\}\}'                      # 1 : {{{brut}}}
+    r'|\{\{\s*(\w+)(?:\s*\|\s*([^}]*))?\s*\}\}'     # 2 : {{var}} / {{var|défaut}} (3 = défaut)
+)
+
+
+class _SafeHtml(str):
+    """Chaîne marquée « HTML sûr » : insérée telle quelle par le moteur de
+    template, sans ré-échappement (ex. le rendu d'une page injecté dans le
+    {{content}} d'un layout)."""
+    __slots__ = ()
+
+
+def _tpl_html_escape(s):
+    return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace('"', "&quot;").replace("'", "&#39;"))
+
+
+def _tpl_render_val(v):
+    """Rend une valeur façon Oktopios (true/false), avant échappement."""
+    if v is True:
+        return "true"
+    if v is False:
+        return "false"
+    return str(v)
 
 
 def _template_item_vars(item):
@@ -1933,19 +1960,32 @@ def _template_extract_each(template, start):
 
 
 def _template_subst(template, variables, partial=False):
-    """Substitution simple {{var}} / {{var|défaut}} (sans boucles)."""
+    """Substitution {{var}} / {{var|défaut}} (échappé HTML, anti-XSS) et
+    {{{var}}} (HTML brut). Une valeur marquée SafeHtml (Template.raw / le
+    `content` d'un layout) n'est jamais ré-échappée."""
     def _sub(m):
-        key = m.group(1)
-        default = m.group(2)
+        raw_key = m.group(1)
+        if raw_key is not None:
+            # {{{var}}} — insertion brute (opt-out de l'échappement)
+            if raw_key in variables:
+                val = variables[raw_key]
+                return "" if val is None else _tpl_render_val(val)
+            return m.group(0) if partial else ""
+        key = m.group(2)
+        default = m.group(3)
         if key in variables:
             val = variables[key]
-            return "" if val is None else str(val)
+            if val is None:
+                return ""
+            if isinstance(val, _SafeHtml):
+                return str(val)                      # HTML de confiance, brut
+            return _tpl_html_escape(_tpl_render_val(val))   # échappé par défaut
         if default is not None:
-            return default
+            return _tpl_html_escape(default)
         if partial:
             return m.group(0)
         return ""
-    return _TEMPLATE_RE.sub(_sub, template)
+    return _SUBST_RE.sub(_sub, template)
 
 
 def _template_render(template, variables, partial=False):
@@ -3055,8 +3095,14 @@ NativeFuncs = {
         # Supprime tous les marqueurs {{...}} du gabarit (texte nu)
         "strip":      lambda template: _template_strip(str(template)),
 
-        # Échappe {{ et }} pour qu'ils ne soient pas interprétés
+        # Échappe {{ et }} pour qu'ils ne soient pas interprétés comme marqueurs
         "escape":     lambda s: _template_escape(s),
+        # Échappe le HTML (< > & " ') — à utiliser pour neutraliser une entrée
+        "htmlEscape": lambda s: _tpl_html_escape(s),
+        # Marque une chaîne comme HTML de CONFIANCE : insérée brute par {{var}}
+        # sans ré-échappement (ex. le rendu d'une page dans le {{content}} d'un
+        # layout). À n'utiliser que sur du HTML que vous générez vous-même.
+        "raw":        lambda s: _SafeHtml("" if s is None else str(s)),
     },
 
     # -----------------------------------------------------------------------

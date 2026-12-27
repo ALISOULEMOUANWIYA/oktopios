@@ -1521,6 +1521,17 @@ def test_hash_hex(capsys):
     assert out(code, capsys) == "4142\nAB"
 
 
+def test_template_autoescape(capsys):
+    # {{var}} échappe le HTML (anti-XSS) ; {{{var}}} et Template.raw insèrent brut.
+    code = (
+        'inject Template\n'
+        'var t = "a={{x}} b={{{y}}} c={{z}} d={{flag}}"\n'
+        'var v = { "x": "<b>&", "y": "<i>", "z": Template.raw("<u>"), "flag": true }\n'
+        'print(Template.render(t, v))\n'
+    )
+    assert out(code, capsys) == "a=&lt;b&gt;&amp; b=<i> c=<u> d=true"
+
+
 def test_concat_bool_null_rendering(capsys):
     # Régression : "x " + true doit donner "x true" (pas "x True"), idem false/null.
     code = (

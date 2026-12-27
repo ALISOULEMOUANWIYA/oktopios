@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.31.0] — Templates échappés par défaut (anti-XSS)
+
+### Sécurité / changement de comportement
+- **`Template` échappe le HTML des `{{variable}}` par défaut** (protection contre
+  les injections XSS). Auparavant les valeurs étaient insérées brutes.
+- **Opt-out pour le HTML de confiance** :
+  - `{{{variable}}}` (triple accolade) insère la valeur **brute** ;
+  - `Template.raw(html)` marque une chaîne comme « HTML sûr » (insérée brute même
+    via `{{var}}`) — utilisé par le `content` des layouts du framework.
+- **`Template.htmlEscape(s)`** : échappe `< > & " '` (le vrai échappeur HTML ;
+  `Template.escape` n'échappe, lui, que les délimiteurs `{{`/`}}`).
+- Les booléens dans les templates s'affichent `true`/`false` (et non `True`/`False`).
+
+⚠️ **Migration** : si un template injectait du HTML via une variable (ex. un
+fragment déjà rendu), remplacez `{{x}}` par `{{{x}}}` ou passez la valeur via
+`Template.raw(...)`.
+
 ## [0.30.1] — Concaténation de `bool`/`null` cohérente
 
 ### Corrigé
