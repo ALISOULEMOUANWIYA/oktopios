@@ -51,10 +51,12 @@ def _grab_banner(host, port, timeout=1.0):
         with _socket.create_connection((str(host), int(port)), timeout=float(timeout)) as s:
             s.settimeout(float(timeout))
             data = s.recv(256)
-            texte = data.decode("utf-8", "replace")
-            # Retire les octets non imprimables (ex. les \x00 d'un handshake
-            # binaire MySQL) pour renvoyer une bannière lisible.
-            texte = "".join(ch for ch in texte if ch.isprintable() or ch in "\t\n\r").strip()
+            # latin-1 : chaque octet -> un caractère, sans produire de « � »
+            # (U+FFFD) comme le ferait utf-8/replace. On ne garde ensuite que les
+            # caractères imprimables (les octets de contrôle d'un handshake
+            # binaire MySQL sont éliminés), pour une bannière lisible.
+            texte = data.decode("latin-1")
+            texte = "".join(ch for ch in texte if (ch.isprintable() and ch != "�") or ch in "\t\n\r").strip()
             return texte or None
     except Exception:
         return None
