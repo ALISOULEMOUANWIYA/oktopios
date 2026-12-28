@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.33.0] — Mots de passe à usage unique (2FA / TOTP)
+
+### Ajouté
+- **Namespace `Otp`** — authentification à deux facteurs (2FA / MFA) selon les
+  standards, compatible Google Authenticator, Authy, 1Password, etc. :
+  - `Otp.totp(secret, digits?, period?, t?, algo?)` — code basé sur l'heure
+    (TOTP, RFC 6238 ; défaut 6 chiffres / 30 s / SHA-1).
+  - `Otp.hotp(secret, counter, digits?, algo?)` — code basé sur un compteur
+    (HOTP, RFC 4226).
+  - `Otp.verify(secret, code, window?, …)` — vérifie un code en tolérant
+    ±`window` pas de temps (dérive d'horloge), comparaison en temps constant.
+  - `Otp.secret(length?)` — génère un secret Base32 aléatoire (défaut 160 bits).
+  - `Otp.uri(secret, label, issuer?, …)` — URI `otpauth://` à encoder en QR code
+    pour l'enrôlement.
+  - `Otp.pasDeTemps(t?, period?)` — numéro du pas de temps courant.
+
+  Conforme aux vecteurs de test officiels des RFC 4226 et 6238. Bibliothèque
+  standard Python uniquement (aucune dépendance).
+
 ## [0.32.1] — Alias `File.delete`
 
 ### Ajouté

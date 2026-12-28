@@ -646,6 +646,89 @@ def _hash_compare(h1: str, h2: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Helpers pour le namespace Otp — mots de passe à usage unique (2FA)
+# HOTP (RFC 4226) et TOTP (RFC 6238) — compatibles Google Authenticator,
+# Authy, 1Password, etc. Bibliothèque standard uniquement (hmac, hashlib,
+# base64, struct, time, secrets).
+# ---------------------------------------------------------------------------
+import struct as _struct
+import time as _time
+import secrets as _secrets
+import urllib.parse as _urlparse
+
+_OTP_ALGOS = {"sha1": "sha1", "sha256": "sha256", "sha512": "sha512"}
+
+def _otp_b32decode(secret: str) -> bytes:
+    """Décode un secret Base32 (RFC 4648) tel que saisi dans une app 2FA :
+    casse ignorée, espaces retirés, remplissage `=` ajouté au besoin."""
+    s = str(secret).strip().replace(" ", "").replace("-", "").upper()
+    s += "=" * (-len(s) % 8)
+    return _base64.b32decode(s, casefold=True)
+
+def _otp_hotp(secret_b32: str, counter, digits=6, algo="sha1") -> str:
+    """HOTP (RFC 4226) : code à usage unique basé sur un compteur."""
+    key = _otp_b32decode(secret_b32)
+    algo = _OTP_ALGOS.get(str(algo).lower(), "sha1")
+    msg = _struct.pack(">Q", int(counter))
+    hs = _hmac.new(key, msg, digestmod=algo).digest()
+    offset = hs[-1] & 0x0F
+    bincode = (
+        ((hs[offset] & 0x7F) << 24)
+        | ((hs[offset + 1] & 0xFF) << 16)
+        | ((hs[offset + 2] & 0xFF) << 8)
+        | (hs[offset + 3] & 0xFF)
+    )
+    d = int(digits)
+    return str(bincode % (10 ** d)).zfill(d)
+
+def _otp_counter(t=None, period=30, t0=0):
+    """Numéro de pas de temps TOTP = floor((t - t0) / period)."""
+    now = _time.time() if t is None else float(t)
+    return int((now - float(t0)) // int(period))
+
+def _otp_totp(secret_b32, digits=6, period=30, t=None, algo="sha1") -> str:
+    """TOTP (RFC 6238) : code à usage unique basé sur l'heure (défaut : 6
+    chiffres, fenêtre de 30 s, SHA-1 — les réglages de Google Authenticator)."""
+    return _otp_hotp(secret_b32, _otp_counter(t, period), digits, algo)
+
+def _otp_verify(secret_b32, code, window=1, digits=6, period=30, t=None, algo="sha1") -> bool:
+    """Vérifie un code TOTP en tolérant +/- `window` pas de temps (dérive
+    d'horloge / saisie tardive). Comparaison en temps constant."""
+    code = str(code).strip()
+    base = _otp_counter(t, period)
+    w = int(window)
+    for drift in range(-w, w + 1):
+        candidate = _otp_hotp(secret_b32, base + drift, digits, algo)
+        if _hmac.compare_digest(candidate, code):
+            return True
+    return False
+
+def _otp_secret(length=20) -> str:
+    """Génère un secret aléatoire et le renvoie encodé en Base32 (sans `=`),
+    prêt à être saisi ou transformé en QR code. `length` = octets d'entropie
+    (20 = 160 bits, recommandé par la RFC 4226)."""
+    raw = _secrets.token_bytes(int(length))
+    return _base64.b32encode(raw).rstrip(b"=").decode("ascii")
+
+def _otp_uri(secret_b32, label, issuer=None, digits=6, period=30, algo="sha1") -> str:
+    """Construit l'URI `otpauth://totp/...` (format Key Uri de Google) à encoder
+    dans un QR code pour l'enrôlement dans une app d'authentification."""
+    algo = _OTP_ALGOS.get(str(algo).lower(), "sha1").upper()
+    label = str(label)
+    if issuer:
+        label = str(issuer) + ":" + label
+    params = {
+        "secret": str(secret_b32).replace(" ", "").replace("=", "").upper(),
+        "algorithm": algo,
+        "digits": str(int(digits)),
+        "period": str(int(period)),
+    }
+    if issuer:
+        params["issuer"] = str(issuer)
+    return "otpauth://totp/" + _urlparse.quote(label) + "?" + _urlparse.urlencode(params)
+
+
+# ---------------------------------------------------------------------------
 # Helpers pour le namespace List et Type
 # ---------------------------------------------------------------------------
 
@@ -2791,6 +2874,26 @@ NativeFuncs = {
         "b64urlDecode": lambda s: _hash_b64url_decode(s),
         # Comparaison en temps constant (résistant aux attaques temporelles)
         "compare":  lambda h1, h2: _hash_compare(h1, h2),
+    },
+
+    # ------------------------------------------------------------------
+    # Namespace Otp — mots de passe à usage unique (2FA / MFA)
+    # HOTP (RFC 4226) et TOTP (RFC 6238), compatibles Google Authenticator,
+    # Authy, 1Password… Bibliothèque standard uniquement.
+    # ------------------------------------------------------------------
+    "Otp": {
+        # Génère un secret Base32 aléatoire (length = octets d'entropie, 20 par défaut)
+        "secret":  lambda length=20: _otp_secret(length),
+        # TOTP : code basé sur l'heure. totp(secret, digits?, period?, t?, algo?)
+        "totp":    lambda secret, digits=6, period=30, t=None, algo="sha1": _otp_totp(secret, digits, period, t, algo),
+        # HOTP : code basé sur un compteur. hotp(secret, counter, digits?, algo?)
+        "hotp":    lambda secret, counter, digits=6, algo="sha1": _otp_hotp(secret, counter, digits, algo),
+        # Vérifie un code TOTP avec tolérance de dérive (window pas de temps)
+        "verify":  lambda secret, code, window=1, digits=6, period=30, t=None, algo="sha1": _otp_verify(secret, code, window, digits, period, t, algo),
+        # Pas de temps courant (utile pour les tests / l'affichage du compte à rebours)
+        "pasDeTemps": lambda t=None, period=30: _otp_counter(t, period),
+        # URI otpauth:// à encoder en QR code pour l'enrôlement
+        "uri":     lambda secret, label, issuer=None, digits=6, period=30, algo="sha1": _otp_uri(secret, label, issuer, digits, period, algo),
     },
 
     # ------------------------------------------------------------------

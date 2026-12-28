@@ -1521,6 +1521,21 @@ def test_hash_hex(capsys):
     assert out(code, capsys) == "4142\nAB"
 
 
+def test_otp_totp_hotp(capsys):
+    # Vecteurs de test officiels RFC 4226 / RFC 6238 (secret ASCII
+    # "12345678901234567890" -> Base32 "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ").
+    code = (
+        'inject Otp\n'
+        'val s = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"\n'
+        'print(Otp.hotp(s, 0))\n'             # 755224  (RFC 4226)
+        'print(Otp.hotp(s, 1))\n'             # 287082
+        'print(Otp.totp(s, 8, 30, 59))\n'     # 94287082 (RFC 6238 SHA-1)
+        'print(Otp.verify(s, Otp.totp(s, 8, 30, 59), 1, 8, 30, 59))\n'  # true
+        'print(Otp.verify(s, "000000", 1, 8, 30, 59))\n'                # false
+    )
+    assert out(code, capsys) == "755224\n287082\n94287082\ntrue\nfalse"
+
+
 def test_file_delete_alias(capsys, tmp_path):
     p = (tmp_path / "x.txt").as_posix()
     code = (
