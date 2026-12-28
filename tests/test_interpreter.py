@@ -1521,6 +1521,18 @@ def test_hash_hex(capsys):
     assert out(code, capsys) == "4142\nAB"
 
 
+def test_method_calls_global_function(capsys):
+    # Une méthode de classe peut appeler une fonction libre de premier niveau.
+    code = (
+        'fun helper(x: any): any { return x + 1 }\n'
+        'class C {\n'
+        '    fun m(y: any): any { return helper(y) * 10 }\n'
+        '}\n'
+        'print(new C().m(5))\n'
+    )
+    assert out(code, capsys) == "60"
+
+
 def test_print_collection_bool_null(capsys):
     # Les maps/listes affichent true/false/null (pas True/False/None).
     assert out('print([true, false, null, 1])', capsys) == "[true, false, null, 1]"

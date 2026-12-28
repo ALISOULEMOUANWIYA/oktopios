@@ -3890,6 +3890,40 @@ class Interpreter:
             return f" — '{name}' est un namespace natif : ajoutez 'inject {name}' en début de fichier."
         return did_you_mean(name, self._name_candidates() + list(self.native_funcs.keys()))
 
+    def _find_user_function_in(self, env, name, arity, arg_types, full_key):
+        """Cherche une fonction utilisateur dans un environnement donné :
+        clé complète (nom/arité/types), puis arité + types compatibles, puis
+        par nom (fonctions à valeur par défaut), puis variable appelable."""
+        if env is None:
+            return None
+        f = env.get(full_key, suppress_errors=True)
+        if f is not NOT_FOUND and f is not None:
+            return f
+        for key, value in list(getattr(env, "values", {}).items()):
+            if key.startswith(f"{name}/{arity}/"):
+                expected = key.split("/")[2].split(",")
+                ok = True
+                for i, e in enumerate(expected):
+                    if i >= len(arg_types):
+                        ok = False
+                        break
+                    if e == "int" and arg_types[i] == "float":
+                        pass
+                    elif e == "float" and arg_types[i] == "int":
+                        pass
+                    elif e != arg_types[i]:
+                        ok = False
+                        break
+                if ok:
+                    return value
+        f = env.get(name, suppress_errors=True)
+        if f is not NOT_FOUND and f is not None:
+            return f
+        v = env.get(name, arity=None, suppress_errors=True)
+        if v is not NOT_FOUND and self.is_callable(v):
+            return v
+        return None
+
     def evaluate_func_call(self, func_call):
         name = func_call.name
         args = [self.evaluate(arg) for arg in func_call.arguments]
@@ -3975,6 +4009,14 @@ class Interpreter:
                 value = None
             if self.is_callable(value):
                 func = value
+
+        # 🔹 Repli : fonctions GLOBALES. Depuis une méthode de classe (ou un
+        # fichier chargé par `use`), l'environnement local ne chaîne pas toujours
+        # jusqu'au global : on cherche donc explicitement la fonction de
+        # premier niveau dans global_env. (Permet à une méthode d'appeler une
+        # fonction libre `fun ...`.)
+        if func is None and self.global_env is not None and self.global_env is not self.env:
+            func = self._find_user_function_in(self.global_env, name, arity, arg_types, full_key)
 
         # 🔹 Si une fonction valide est trouvée, on l'appelle
         if func:

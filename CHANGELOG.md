@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.32.0] — Les méthodes peuvent appeler les fonctions globales
+
+### Corrigé
+- **Une méthode de classe peut désormais appeler une fonction libre de premier
+  niveau** (`fun maFonction(...)`). Avant, une méthode ne voyait que les
+  fonctions de namespace (`X.f()`) et ses propres méthodes (`this.f()`) ; appeler
+  une fonction globale levait « Fonction inconnue ». La résolution retombe
+  maintenant sur `global_env`. Cela permet notamment à un module chargé par `use`
+  d'exposer des fonctions utilisables depuis les classes d'un autre module
+  (utilisé par le WAF d'`oktopios-security`).
+
 ## [0.31.1] — Affichage cohérent des maps/listes + Net (services, bannières)
 
 ### Corrigé
