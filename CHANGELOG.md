@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.33.1] — `Otp.uri` : espaces en `%20`
+
+### Corrigé
+- **`Otp.uri`** encode désormais les espaces de la chaîne de requête en `%20`
+  (et non en `+`). Certaines applications d'authentification, dont Google
+  Authenticator, affichaient le `+` littéralement dans le nom de l'émetteur
+  (ex. `issuer=Ma+Boutique`). Désormais `issuer=Ma%20Boutique`.
+
 ## [0.33.0] — Mots de passe à usage unique (2FA / TOTP)
 
 ### Ajouté

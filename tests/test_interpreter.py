@@ -1536,6 +1536,19 @@ def test_otp_totp_hotp(capsys):
     assert out(code, capsys) == "755224\n287082\n94287082\ntrue\nfalse"
 
 
+def test_otp_uri_espace_encode(capsys):
+    # L'émetteur avec espace doit s'encoder en %20 (et non « + », que Google
+    # Authenticator afficherait littéralement).
+    code = (
+        'inject Otp\n'
+        'inject String\n'
+        'val u = Otp.uri("JBSWY3DPEHPK3PXP", "alice", "Ma Boutique")\n'
+        'print(String.contains(u, "issuer=Ma%20Boutique"))\n'  # true
+        'print(String.contains(u, "+"))\n'                     # false
+    )
+    assert out(code, capsys) == "true\nfalse"
+
+
 def test_file_delete_alias(capsys, tmp_path):
     p = (tmp_path / "x.txt").as_posix()
     code = (

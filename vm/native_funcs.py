@@ -725,7 +725,10 @@ def _otp_uri(secret_b32, label, issuer=None, digits=6, period=30, algo="sha1") -
     }
     if issuer:
         params["issuer"] = str(issuer)
-    return "otpauth://totp/" + _urlparse.quote(label) + "?" + _urlparse.urlencode(params)
+    # quote_via=quote encode l'espace en %20 (et non en « + » comme quote_plus) :
+    # Google Authenticator et d'autres apps affichent le « + » littéralement.
+    query = _urlparse.urlencode(params, quote_via=_urlparse.quote)
+    return "otpauth://totp/" + _urlparse.quote(label) + "?" + query
 
 
 # ---------------------------------------------------------------------------
