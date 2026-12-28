@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.1] — Alias `File.delete`
+
+### Ajouté
+- **`File.delete(chemin)`** : alias de `File.remove`, pour le confort des
+  débutants (le nom `delete` est plus intuitif que `remove`). Même comportement :
+  supprime le fichier et lève une erreur s'il n'existe pas.
+
 ## [0.32.0] — Les méthodes peuvent appeler les fonctions globales
 
 ### Corrigé

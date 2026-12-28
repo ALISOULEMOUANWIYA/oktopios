@@ -1521,6 +1521,17 @@ def test_hash_hex(capsys):
     assert out(code, capsys) == "4142\nAB"
 
 
+def test_file_delete_alias(capsys, tmp_path):
+    p = (tmp_path / "x.txt").as_posix()
+    code = (
+        'inject File\n'
+        f'File.write("{p}", "x")\n'
+        f'File.delete("{p}")\n'          # alias de remove
+        f'print(File.exists("{p}"))\n'
+    )
+    assert out(code, capsys) == "false"
+
+
 def test_method_calls_global_function(capsys):
     # Une méthode de classe peut appeler une fonction libre de premier niveau.
     code = (

@@ -2333,6 +2333,7 @@ NativeFuncs = {
         "mkdir": lambda path: os.makedirs(path, exist_ok=True),
         "rmdir": lambda path: os.rmdir(path),
         "remove": lambda path: os.remove(path),
+        "delete": lambda path: os.remove(path),   # alias de remove (confort débutant)
         "rename": lambda src, dst: os.rename(src, dst),
         "exists": lambda path: os.path.exists(path),
         "isfile": lambda path: os.path.isfile(path),
